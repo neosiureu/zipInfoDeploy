@@ -224,10 +224,13 @@ class ReflexTest {
     @Test
     void variantsFileFormIsChecked() {
         List<Variant> vs = Variants.parse(file(variant("c01", "B0", "none", ""), variant("c02", "B0+", "prompt", ""),
-                variant("c09", "전부", "tools", "\"⑤\", \"④\", \"③\", \"②\", \"⓪\"")));
-        assertEquals(3, vs.size());
+                variant("c09", "전부", "tools", "\"⑤\", \"④\", \"③\", \"②\", \"⓪\""), variant("c11", "B0+ +④", "prompt", "\"④\""),
+                variant("c12", "B1 +④", "none", "\"④\"")));
+        assertEquals(5, vs.size());
         assertEquals(new Variant("c02", "B0+", "m", Variant.CardMode.PROMPT, List.of()), vs.get(1));
         assertEquals(List.of(Part.INTENT, Part.LOCK, Part.REFLEX, Part.GATE, Part.MEMORY), vs.get(2).parts(), "부품은 사슬 차례로 놓는다");
+        assertEquals(new Variant("c11", "B0+ +④", "m", Variant.CardMode.PROMPT, List.of(Part.GATE)), vs.get(3), "④만 든 판은 카드를 도구로 읽지 않아도 된다(11d)");
+        assertEquals(new Variant("c12", "B1 +④", "m", Variant.CardMode.NONE, List.of(Part.GATE)), vs.get(4));
         List<String> bad = List.of(
                 "{\"variants\": [" + variant("c01", "B0", "none", "") + "]}",
                 file(),
@@ -239,6 +242,8 @@ class ReflexTest {
                 file(variant("c01", "①+⑥", "tools", "\"⑥\"")),
                 file(variant("c01", "①+②", "tools", "\"②\", \"②\"")),
                 file(variant("c01", "B0+②", "prompt", "\"②\"")),
+                file(variant("c01", "B0+ +④⓪", "prompt", "\"④\", \"⓪\"")),
+                file(variant("c01", "B0 +⑤", "none", "\"⑤\"")),
                 file(variant("c01", "B0", "none", "").replace("}", ", \"turns\": 9}")),
                 file(variant("c01", "B0", "none", "").replace("\"model\": \"m\", ", "")),
                 "not json");

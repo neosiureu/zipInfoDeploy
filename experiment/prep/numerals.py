@@ -7,6 +7,9 @@
 - 수사 v1은 바른 자리표시자를 빈칸 하나로 바꾼 글에서 센다(자리표시자 이름은 글이 아니다). v0은 자바 v0처럼 원래 글에서 센다.
 - 바른 자리표시자의 이름 길이는 기록의 검사기 판을 따른다(순서 11b-2): 검사기 v0 기록(시운전)은 한글 1~3자, 검사기 v1 기록(11c부터)은 1~6자다.
 - 돌려주는 것은 수와 길이뿐이다. 걸린 말(답 글의 조각)은 돌려주지 않는다.
+- 글 검사 v2(순서 11d, 채점 v3과 검사기 v2 기록의 대조): 잠정 두 달 말을 받고(그 문장에 '잠정', 잠정 달에 걸친 통계 claim),
+  방향 자리 뒤의 빈칸·탭 다음 문장부호를 끝으로 본다. 자바 Checker(periodOk·afterKind)와 같은 예문 묶음(tests/data/rules_v2.json)으로 시험한다.
+  ver를 주지 않으면 v1 그대로다.
 """
 import re
 from fractions import Fraction
@@ -50,6 +53,10 @@ HANGUL = re.compile(r"[가-힣]+")
 AFTER_KINDS = ("이다", "입니다", "이고", "이며", "편", "고", "문장부호·끝", "표에 없음")
 AFTER_WORDS = ("입니다", "이다", "이고", "이며")
 END_MARKS = frozenset(".,!?·()~-\n\r")
+NOT_IN_TABLE = "표에 없음"
+# 글 검사 v2(순서 11d): 잠정 달과 그 길이(자바 Checker의 PROV_FROM·PROV_TO·PROV_MONTHS), 문장 나눔(자바 Checker.sentenceAt)
+PROV_FROM, PROV_TO, PROV_MONTHS = "202609", "202610", 2
+SENTENCE_ENDS = re.compile(r"[.!?\n]")
 
 
 def sino_value(t):
@@ -124,9 +131,33 @@ def claim_slots(inp):
     return out
 
 
-def after_kind(rest):
-    """방향 자리 바로 뒤 글의 갈래(5.2 표)."""
-    if rest.strip(" \t") == "" or rest[0] in END_MARKS:
+def prov_claim(inp):
+    """잠정 달(PROV_FROM~PROV_TO)에 걸친 통계 claim이 있는가(글자 차례로 견준다, 자바 Checker.prov와 같다). claim의 provisional 칸은 보지 않는다."""
+    cs = inp.get("stat_claims") if isinstance(inp, dict) else None
+    for c in cs if isinstance(cs, list) else []:
+        if isinstance(c, dict):
+            a, b = c.get("start_month"), c.get("end_month")
+            if isinstance(a, str) and isinstance(b, str) and a <= PROV_TO and b >= PROV_FROM:
+                return True
+    return False
+
+
+def sentence_at(text, at):
+    """text에서 at 자리가 든 문장: 앞뒤의 가장 가까운 . ! ? 줄바꿈 사이(그 글자는 뺀다, 자바 Checker.sentenceAt과 같다)."""
+    a = 0
+    for m in SENTENCE_ENDS.finditer(text, 0, at):
+        a = m.end()
+    m = SENTENCE_ENDS.search(text, at)
+    return text[a:m.start() if m else len(text)]
+
+
+def after_kind(rest, ver=1):
+    """방향 자리 바로 뒤 글의 갈래(5.2 표). v2는 빈칸·탭을 건너뛴 첫 글자가 문장부호여도 끝으로 본다(자바 Checker.afterKind와 같다)."""
+    if ver >= 2:
+        s = rest.lstrip(" \t")
+        if s == "" or s[0] in END_MARKS:
+            return "문장부호·끝"
+    elif rest.strip(" \t") == "" or rest[0] in END_MARKS:
         return "문장부호·끝"
     for w in AFTER_WORDS:
         if rest.startswith(w):
@@ -135,15 +166,16 @@ def after_kind(rest):
         return "편"
     if rest.startswith("고"):
         return "고"
-    return "표에 없음"
+    return NOT_IN_TABLE
 
 
-def scan(text, inp, n=3):
+def scan(text, inp, n=3, ver=1):
     """원래 글 하나를 본다. inp는 그 제출의 input(claim의 기간과 slot을 쓴다). n은 바른 자리표시자 이름의 길이 상한(3이나 6)이다.
+    ver는 글 검사 판이다(1, 또는 2 = 잠정 두 달 말을 받고 방향 자리 뒤 빈칸 다음 문장부호를 끝으로 봄).
 
     - form: 바른 자리표시자를 다 지운 뒤 '{'나 '}'가 남음(PLACEHOLDER_FORM)
     - truncated: 남은 중괄호 묶음 가운데, 안의 이름(끝 '.방향'은 뗌)이 n+1자 이상 한글이고 앞 1~n자가 그 제출의 claim slot과 같은 것이 있음
-    - periods: 기간 말마다 [길이(달, 셀 수 없으면 None), 같은 길이의 통계 claim이 있는가]
+    - periods: 기간 말마다 [길이(달, 셀 수 없으면 None), 받는가(같은 길이의 통계 claim이 있음. v2는 잠정 두 달 말도)]
     - numerals: 기간 말이 아닌 수사 v1의 수
     - v0: 수사 v0(자바 v0과 같은 식, 원래 글)의 수
     - after: 방향 자리 바로 뒤 말의 갈래 → 수
@@ -160,8 +192,10 @@ def scan(text, inp, n=3):
         if len(name) > n and HANGUL.fullmatch(name) and any(name.startswith(s) for s in slots if 1 <= len(s) <= n):
             truncated = True
     lengths = claim_months(inp)
+    prov = ver >= 2 and prov_claim(inp)
+    blanked = ph.sub(" ", text)
     periods, numerals = [], 0
-    for m in V1.finditer(ph.sub(" ", text)):
+    for m in V1.finditer(blanked):
         token, unit = split_match(m)
         if unit not in PERIOD_UNITS:
             numerals += 1
@@ -169,11 +203,12 @@ def scan(text, inp, n=3):
         v = value_of(token)
         n = v * PERIOD_UNITS[unit] if v is not None else None
         n = int(n) if n is not None and n.denominator == 1 and n >= 1 else None
-        periods.append([n, n is not None and n in lengths])
+        ok = n is not None and (n in lengths or (prov and n == PROV_MONTHS and "잠정" in sentence_at(blanked, m.start())))
+        periods.append([n, ok])
     after = {}
     for m in ph.finditer(text):
         if m.group(2):
-            k = after_kind(text[m.end():])
+            k = after_kind(text[m.end():], ver)
             after[k] = after.get(k, 0) + 1
     return {"form": form, "truncated": truncated, "periods": periods, "numerals": numerals, "v0": len(V0.findall(text)),
             "after": {k: after[k] for k in AFTER_KINDS if k in after}}

@@ -3,6 +3,8 @@
 
 - 같은 예문 묶음(data/numerals_v1.json): 기대값은 손으로 정했다. 11b-2의 자바 검사기 v1도 이 묶음으로 시험한다.
 - v0 셈은 자바 Numerals v0과 같은 식이어야 한다(11a의 수와 잇는다). 자바 소스가 있으면 네 낱말 목록을 글자까지 댄다.
+- 순서 11d 글 검사 v2(ver=2): 같은 예문 묶음 data/rules_v2.json(자바 검사기 v2의 RulesV2Test도 본다). v1 묶음에서 v2가 바꾸는 것은
+  잠정을 설명한 두 달 한 곳뿐이다.
 """
 import json
 import os
@@ -15,6 +17,7 @@ from prep import score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CASES = os.path.join(HERE, "data", "numerals_v1.json")
+CASES_V2 = os.path.join(HERE, "data", "rules_v2.json")
 JAVA = os.path.join(score.CODE_ROOT, os.pardir, "zipinfo-project", "ai-core", "src", "main", "java", "com", "zipinfo", "ai", "report",
                     "Numerals.java")
 WANT_KEYS = ["after", "form", "numerals", "periods", "truncated", "v0"]
@@ -45,6 +48,48 @@ class TestExampleSet(unittest.TestCase):
         self.assertTrue(any(p[0] is None for w in ws for p in w["periods"]))
         self.assertEqual({k for w in ws for k in w["after"]}, set(N.AFTER_KINDS))
         self.assertTrue(any(w["v0"] and not w["numerals"] and not w["periods"] for w in ws), "v0만 세는 것(자리표시자 이름)")
+
+
+class TestRulesV2(unittest.TestCase):
+    def load(self):
+        with open(CASES_V2, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_every_case_gives_the_hand_set_answer(self):
+        doc = self.load()
+        self.assertEqual(doc["version"], "v2")
+        names = [c["name"] for c in doc["cases"]]
+        self.assertEqual((39, len(names)), (len(names), len(set(names))))
+        for c in doc["cases"]:
+            with self.subTest(name=c["name"]):
+                inp = {"stat_claims": c["stat_claims"]}
+                g2 = N.scan(c["text"], inp, 6, 2)
+                g1 = N.scan(c["text"], inp, 6)
+                self.assertEqual(c["want"], {k: g2[k] for k in ("periods", "numerals", "after")})
+                self.assertEqual(c["v1"], {k: g1[k] for k in ("periods", "after")})
+
+    def test_the_set_covers_each_kind(self):
+        cs = self.load()["cases"]
+        self.assertEqual({k for c in cs for k in c["want"]["after"]}, set(N.AFTER_KINDS))
+        flip = [c for c in cs for a, b in zip(c["v1"]["periods"], c["want"]["periods"]) if a != b]
+        self.assertTrue(flip and all(b == [2, True] for c in flip for a, b in zip(c["v1"]["periods"], c["want"]["periods"]) if a != b),
+                        "v2가 바꾸는 기간 말은 두 달을 받는 것뿐이다")
+        self.assertTrue(any(c["v1"]["after"] != c["want"]["after"] for c in cs))
+        self.assertTrue(any(p == [2, False] for c in cs for p in c["want"]["periods"]), "v2에서도 받지 않는 두 달")
+
+    def test_on_the_v1_set_v2_changes_one_case(self):
+        changed = []
+        for c in load()["cases"]:
+            inp = {"stat_claims": c["stat_claims"], "value_claims": c["value_claims"]}
+            if N.scan(c["text"], inp) != N.scan(c["text"], inp, 3, 2):
+                changed.append(c["name"])
+        self.assertEqual(["마지막 두 달(잠정 설명)"], changed)
+
+    def test_after_kind_versions(self):
+        self.assertEqual(("표에 없음", "문장부호·끝"), (N.after_kind(" ."), N.after_kind(" .", 2)))
+        self.assertEqual(("문장부호·끝", "문장부호·끝"), (N.after_kind(""), N.after_kind("", 2)))
+        self.assertEqual(("표에 없음", "표에 없음"), (N.after_kind(" 다만"), N.after_kind(" 다만", 2)))
+        self.assertEqual("편", N.after_kind(" 편입니다", 2))
 
 
 class TestPieces(unittest.TestCase):

@@ -16,18 +16,33 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 대조 코드 v1(설계안 7.5, 순서 11b-2 설계 b판 5.3). ④(막음)와 기록 전용 검사기(모든 판)가 같은 코드를 쓴다. 걸린 것을 모두 차례대로 낸다.
+ * 대조 코드 v2(설계안 7.5, 순서 11b-2 설계 b판 5.3, 순서 11d). ④(막음)와 기록 전용 검사기(모든 판)가 같은 코드를 쓴다. 걸린 것을 모두 차례대로 낸다.
  * ④는 첫째 것의 처방 한 줄만 돌려준다. 범위를 옳게 골랐는지, 꼭 있어야 할 claim이 있는지는 보지 않는다(채점의 몫).
  * <ul>
  * <li>claim과 원래 글(그리기 전 text)을 본다: SLOT_DUP·SLOT_RESERVED, 근거·값·기준·기간·표본·잠정, TEXT_FORM, NUMERAL(수사 v1),
- *     PERIOD_WORD(같은 길이의 통계 claim이 없는 기간 말), PLACEHOLDER, PLACEHOLDER_FORM, DIRECTION, DIFF_HIDDEN.</li>
+ *     PERIOD_WORD(받지 않는 기간 말, periodOk), PLACEHOLDER, PLACEHOLDER_FORM, DIRECTION, DIRECTION_PLACE, DIFF_HIDDEN.</li>
  * <li>그린 글을 본다(KoText.check): BRACE, UNIT_NO_VALUE, GARBLED, QMARK, REGISTER, FORMAT. 로마자는 매물 칸과 질문 글의 것을 받는다.</li>
+ * </ul>
+ * v1에서 바뀐 것 둘(순서 11d). 어느 판인지는 하네스 설정 version이 정한다(v2 = 검사기 v2, experiment/prep score.checker_of).
+ * <ul>
+ * <li>PERIOD_WORD: 잠정 두 달 말도 받는다. 길이가 PROV_MONTHS(2)이고, 그 문장(자리표시자를 빈칸으로 바꾼 글을 . ! ? 줄바꿈으로 나눈 조각)에
+ *     "잠정"이 있고, 기간이 잠정 달(PROV_FROM~PROV_TO)에 걸친 통계 claim이 있으면 받는다.</li>
+ * <li>DIRECTION_PLACE(새 코드): 방향 자리 바로 뒤 말이 갈래 표(afterKind)에 없다. 빈칸·탭 뒤의 문장부호는 끝으로 본다.</li>
  * </ul>
  */
 public final class Checker {
     static final Pattern PLACEHOLDER = KoText.PLACEHOLDER;
     static final Pattern TEXT = Pattern.compile(ToolSpecs.TEXT_PATTERN);
     static final Q MANWON = Q.of(10000);
+    /** 잠정 달(이 자료의 끝 두 달)과 그 길이. 통계 claim의 PROVISIONAL과 잠정 두 달 말(periodOk)이 같이 쓴다. */
+    static final String PROV_FROM = "202609";
+    static final String PROV_TO = "202610";
+    static final int PROV_MONTHS = 2;
+    /** 방향 자리 바로 뒤 말의 갈래(순서 11b 설계 4판 5.2 표, experiment/prep/numerals.py after_kind와 같다). */
+    static final String END_MARKS = ".,!?·()~-\n\r";
+    static final List<String> AFTER_WORDS = List.of("입니다", "이다", "이고", "이며");
+    static final String NOT_IN_TABLE = "표에 없음";
+    private static final String SENTENCE_ENDS = ".!?\n";
 
     private Checker() {}
 
@@ -36,6 +51,7 @@ public final class Checker {
         Set<String> slots = new HashSet<>();
         Set<String> diffSlots = new LinkedHashSet<>();
         Set<Integer> lengths = new HashSet<>();
+        boolean anyProv = false;
         // 같은 slot을 두 claim에 쓰면 그린 값·방향이 갈린다(상대 3a 검토 3). 모든 판에서 기록하고 ④ 판은 거절한다.
         Set<String> seenSlot = new HashSet<>();
         for (String slot : allSlots(r)) {
@@ -54,6 +70,7 @@ public final class Checker {
             if (n != null) {
                 lengths.add(n);
             }
+            anyProv |= prov(c.start(), c.end());
             Evidence e = st.find(c.evidence());
             if (e == null) {
                 out.add(new Finding(w, "EVIDENCE_MISSING", "근거 ID " + c.evidence() + "는 이 실행의 도구 결과나 매물에 없다"));
@@ -89,7 +106,7 @@ public final class Checker {
             if (c.sample() != call.sample()) {
                 out.add(new Finding(w, "SAMPLE", "표본 수는 근거 부르기의 것(" + call.sample() + "건)이어야 한다"));
             }
-            boolean prov = c.start().compareTo("202610") <= 0 && c.end().compareTo("202609") >= 0;
+            boolean prov = prov(c.start(), c.end());
             if (c.provisional() != prov) {
                 out.add(new Finding(w, "PROVISIONAL", prov ? "기간에 202609나 202610이 들면 잠정이다" : "기간에 202609·202610이 없으면 잠정이 아니다"));
             }
@@ -133,10 +150,11 @@ public final class Checker {
         if (!TEXT.matcher(r.text()).matches()) {
             out.add(new Finding("text", "TEXT_FORM", "답 글에는 숫자나 허용되지 않은 글자를 쓰지 않는다"));
         }
-        for (NumeralsV1.Hit h : NumeralsV1.scan(PLACEHOLDER.matcher(r.text()).replaceAll(" "))) {
+        String blanked = PLACEHOLDER.matcher(r.text()).replaceAll(" ");
+        for (NumeralsV1.Hit h : NumeralsV1.scan(blanked)) {
             if (!h.period()) {
                 out.add(new Finding("text", "NUMERAL", "답 글에 수를 낱말로 쓰지 않는다(" + h.word() + "). 값은 자리표시자와 claim으로 쓴다"));
-            } else if (h.months() == null || !lengths.contains(h.months())) {
+            } else if (!periodOk(h, blanked, lengths, anyProv)) {
                 out.add(new Finding("text", "PERIOD_WORD", "기간 말(" + h.word() + ")의 길이가 통계 claim의 기간과 다르다. 기간 말을 빼거나 claim 기간과 같게 쓴다"));
             }
         }
@@ -155,6 +173,9 @@ public final class Checker {
             } else if (m.group(2) != null && !diffSlots.contains(slot)) {
                 out.add(new Finding("text", "DIRECTION", "{" + slot + ".방향}은 근거가 차이(C?.차이)인 claim에만 쓴다"));
             }
+            if (m.group(2) != null && afterKind(r.text().substring(m.end())).equals(NOT_IN_TABLE)) {
+                out.add(new Finding("text", "DIRECTION_PLACE", "{" + slot + ".방향} 바로 뒤에 다음 말을 이어 썼다. 방향 자리 뒤에서 마침표로 문장을 끝내고 새 문장을 시작한다"));
+            }
         }
         String rest = PLACEHOLDER.matcher(r.text()).replaceAll("");
         if (rest.indexOf('{') >= 0 || rest.indexOf('}') >= 0) {
@@ -170,6 +191,70 @@ public final class Checker {
             out.add(new Finding("answer", h.code(), h.prescription()));
         }
         return out;
+    }
+
+    /** 기간이 잠정 달에 걸치는가(글자 차례로 견준다). */
+    static boolean prov(String start, String end) {
+        return start.compareTo(PROV_TO) <= 0 && end.compareTo(PROV_FROM) >= 0;
+    }
+
+    /**
+     * 기간 말이 받아지는가(검사기 v2): 길이를 셀 수 있고, 같은 길이의 통계 claim이 있거나 잠정 두 달 말이다
+     * (길이 PROV_MONTHS, 그 문장에 "잠정", 잠정 달에 걸친 통계 claim이 있음). blanked는 자리표시자를 빈칸으로 바꾼 글이다.
+     */
+    static boolean periodOk(NumeralsV1.Hit h, String blanked, Set<Integer> lengths, boolean anyProv) {
+        if (h.months() == null) {
+            return false;
+        }
+        if (lengths.contains(h.months())) {
+            return true;
+        }
+        return h.months() == PROV_MONTHS && anyProv && sentenceAt(blanked, h.start()).contains("잠정");
+    }
+
+    /** text에서 at 자리가 든 문장: 앞뒤의 가장 가까운 . ! ? 줄바꿈 사이(그 글자는 빼고). */
+    static String sentenceAt(String text, int at) {
+        int a = 0;
+        for (int i = at - 1; i >= 0; i--) {
+            if (SENTENCE_ENDS.indexOf(text.charAt(i)) >= 0) {
+                a = i + 1;
+                break;
+            }
+        }
+        int b = text.length();
+        for (int i = at; i < text.length(); i++) {
+            if (SENTENCE_ENDS.indexOf(text.charAt(i)) >= 0) {
+                b = i;
+                break;
+            }
+        }
+        return text.substring(a, b);
+    }
+
+    /**
+     * 방향 자리 바로 뒤 글의 갈래(5.2 표, numerals.py after_kind의 v2): 빈칸·탭을 건너뛴 첫 글자가 없거나 END_MARKS면 "문장부호·끝",
+     * 아니면 입니다·이다·이고·이며, (빈칸)편, 고, 그 밖은 "표에 없음".
+     */
+    static String afterKind(String rest) {
+        int i = 0;
+        while (i < rest.length() && (rest.charAt(i) == ' ' || rest.charAt(i) == '\t')) {
+            i++;
+        }
+        if (i == rest.length() || END_MARKS.indexOf(rest.charAt(i)) >= 0) {
+            return "문장부호·끝";
+        }
+        for (String w : AFTER_WORDS) {
+            if (rest.startsWith(w)) {
+                return w;
+            }
+        }
+        if (rest.startsWith(" 편") || rest.startsWith("편")) {
+            return "편";
+        }
+        if (rest.startsWith("고")) {
+            return "고";
+        }
+        return NOT_IN_TABLE;
     }
 
     static List<String> allSlots(Report r) {

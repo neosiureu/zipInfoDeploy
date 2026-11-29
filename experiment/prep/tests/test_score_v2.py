@@ -212,7 +212,7 @@ class TestFixtureV1(unittest.TestCase):
 
 class TestVersions(unittest.TestCase):
     def test_checker_and_default_config(self):
-        self.assertEqual(("v0", "v1", "v1"), (score.checker_of("v0"), score.checker_of("v1"), score.checker_of("v2")))
+        self.assertEqual(("v0", "v1"), (score.checker_of("v0"), score.checker_of("v1")))  # v2부터는 test_score_v3(순서 11d)
         self.assertEqual(score.CONFIG, score.default_config("v0"))
         self.assertEqual(score.CONFIG_V2, score.default_config("v1"))
         cfg = score.load_config(score.CONFIG_V2)
@@ -236,9 +236,9 @@ class TestVersions(unittest.TestCase):
     def test_unknown_rule_version_stops(self):
         x = Exp1()
         try:
-            code, out = x.run(config=x.write_v2("prep/bad.json", version="v3"))
+            code, out = x.run(config=x.write_v2("prep/bad.json", version="v4"))
             self.assertEqual(2, code)
-            self.assertIn("채점 설정 version은 v1이나 v2다", out[-1])
+            self.assertIn("채점 설정 version은 v1·v2·v3이다", out[-1])
         finally:
             x.close()
 

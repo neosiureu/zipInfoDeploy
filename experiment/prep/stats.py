@@ -311,7 +311,8 @@ def report_text(ctx, D, res, tally, mlines):
     out = [f"# 채점 보고: 단계 {s['stage']} ({s['split']})", "",
            f"- 설정 판 {s['version']}, 완전 정답 {cfg['version']}(판정을 {'넣음' if cfg['full_with_judge'] else '뺌. 판정 답함은 보조로 1절 표에만 낸다'}). "
            f"채점 지문 {ctx['print'][:12]}, 판정 지문 {jp}",
-           "- 완전 정답은 주 정의 (다)다(같은 길이의 통계 claim이 있는 기간 말만 받음). 비교 정의 둘은 (가) 수사 모두 실패(기간 말까지), "
+           "- 완전 정답은 주 정의 (다)다(" + ("같은 길이의 통계 claim이 있는 기간 말과 잠정 두 달 말을 받음, 방향 자리 뒤 말이 갈래 표에 없으면 실패"
+                                           if cfg["version"] == "v3" else "같은 길이의 통계 claim이 있는 기간 말만 받음") + "). 비교 정의 둘은 (가) 수사 모두 실패(기간 말까지), "
            "(나) 수사 뺀이다. 셋 다 수사 사전 v1로 세고 자리표시자 꼴을 본다.",
            f"- 문항 파일 {ctx['qsha'][:12]}, 정답 파일 {ctx['asha'][:12]}(SHA-256 앞 12자)",
            f"- 판 {len(vinfo)}개, 문항 {len(D['questions'])}개, 회차 {D['R']}번({', '.join(map(str, s['reps']))}), 실행 {len(D['runs'])}개",

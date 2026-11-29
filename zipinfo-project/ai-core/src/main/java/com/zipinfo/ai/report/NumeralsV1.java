@@ -61,8 +61,8 @@ public final class NumeralsV1 {
     public static final Pattern V1 = Pattern.compile("(?<![가-힣])(?:(?:" + NATIVE + "|" + SINO_COMPOUND + "|[십백천])\\s?(?:" + UNIT + ")|(?:"
             + SINO_SINGLE + ")\\s(?:" + UNIT + ")|일\\s?년)");
 
-    /** 걸린 말 하나: 수사 낱말, 단위, 기간 말인가, 길이(달, 셀 수 없으면 null). */
-    public record Hit(String word, String token, String unit, boolean period, Integer months) {}
+    /** 걸린 말 하나: 수사 낱말, 단위, 기간 말인가, 길이(달, 셀 수 없으면 null), 준 글에서 걸린 말이 시작하는 자리(순서 11d, 검사기 v2가 그 문장을 본다). */
+    public record Hit(String word, String token, String unit, boolean period, Integer months, int start) {}
 
     static long sinoValue(String t) {
         long total = 0;
@@ -123,7 +123,7 @@ public final class NumeralsV1 {
             String unit = units.stream().filter(s::endsWith).findFirst().orElseThrow();
             String token = s.substring(0, s.length() - unit.length()).replaceAll("\\s", "");
             if (!PERIOD_UNITS.containsKey(unit)) {
-                out.add(new Hit(s, token, unit, false, null));
+                out.add(new Hit(s, token, unit, false, null, m.start()));
                 continue;
             }
             Q v = valueOf(token);
@@ -134,7 +134,7 @@ public final class NumeralsV1 {
                     months = n.numerator().intValueExact();
                 }
             }
-            out.add(new Hit(s, token, unit, true, months));
+            out.add(new Hit(s, token, unit, true, months, m.start()));
         }
         return out;
     }

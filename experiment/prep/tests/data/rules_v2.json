@@ -1,0 +1,1083 @@
+{
+  "version": "v2",
+  "about": "순서 11d 글 검사 v2(검사기 v2, 채점 v3)의 예문 묶음: 잠정 두 달 말(자바 Checker.periodOk)과 방향 자리 뒤 갈래(Checker.afterKind). 자바(ai-core)와 파이썬(prep numerals, ver=2)이 같은 묶음으로 시험한다. want는 v2, v1은 같은 글의 v1 셈(파이썬만 본다). 기대값은 손으로 정했다. 글은 지어낸 것이고, 글 꼴(TEXT_PATTERN)에 없는 줄바꿈·탭도 넣어 두 쪽이 같게 나누는지 본다.",
+  "cases": [
+    {
+      "name": "두 달, 같은 문장에 잠정",
+      "text": "최근 두 달은 잠정치라 바뀔 수 있습니다. 기준보다 {가} {가.방향}.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            true
+          ]
+        ],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {
+          "문장부호·끝": 1
+        }
+      }
+    },
+    {
+      "name": "두 달, 잠정 claim 없음",
+      "text": "최근 두 달은 잠정치라 바뀔 수 있습니다. 기준보다 {가} {가.방향}.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202501",
+          "end_month": "202512"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {
+          "문장부호·끝": 1
+        }
+      }
+    },
+    {
+      "name": "두 달, 잠정이 다른 문장",
+      "text": "최근 두 달 거래입니다. 이 값은 잠정치입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "두 달, 물음표로 나뉨",
+      "text": "최근 두 달은요? 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "두 달, 느낌표로 나뉨",
+      "text": "최근 두 달을 봤습니다! 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "두 달, 줄바꿈으로 나뉨",
+      "text": "최근 두 달\n잠정입니다",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "두 달, 잠정이 뒤에",
+      "text": "두 달 동안은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            true
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "두 달, 쉼표는 문장을 나누지 않음",
+      "text": "최근 두 달은, 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            true
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "석 달은 받지 않음",
+      "text": "최근 석 달은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            3,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            3,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "두 개월",
+      "text": "최근 두 개월은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            true
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "두달 붙여 씀",
+      "text": "최근 두달은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            true
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "두 달 claim이 있음(같은 길이)",
+      "text": "최근 두 달 기준으로 봤습니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202609",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            true
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            true
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "자리표시자 이름의 잠정은 글이 아님",
+      "text": "{잠정} 최근 두 달 거래입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "한 문장에 기간 말 셋",
+      "text": "최근 두 달과 한 해 가운데 두 달은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            true
+          ],
+          [
+            12,
+            false
+          ],
+          [
+            2,
+            true
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ],
+          [
+            12,
+            false
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "수사와 두 달",
+      "text": "두 배 가까운 값이고 두 달은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            true
+          ]
+        ],
+        "numerals": 1,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "잠정 달 경계: 끝이 202609",
+      "text": "최근 두 달은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202606",
+          "end_month": "202609"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            true
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "잠정 달 경계: 시작이 202611",
+      "text": "최근 두 달은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202611",
+          "end_month": "202611"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "잠정 달 경계: 끝이 202608",
+      "text": "최근 두 달은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202601",
+          "end_month": "202608"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "통계 claim 없음",
+      "text": "최근 두 달은 잠정입니다.",
+      "stat_claims": [],
+      "want": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            2,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "어림수 두세 달",
+      "text": "최근 두세 달은 잠정입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [
+          [
+            null,
+            false
+          ]
+        ],
+        "numerals": 0,
+        "after": {}
+      },
+      "v1": {
+        "periods": [
+          [
+            null,
+            false
+          ]
+        ],
+        "after": {}
+      }
+    },
+    {
+      "name": "빈칸 뒤 마침표",
+      "text": "기준보다 {가} {가.방향} .",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "빈칸 둘 뒤 쉼표",
+      "text": "기준보다 {가} {가.방향}  , 거래는 적습니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "탭 뒤 물음표",
+      "text": "기준보다 {가} {가.방향}\t?",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "빈칸 뒤 줄바꿈",
+      "text": "기준보다 {가} {가.방향} \n다음 줄",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "빈칸 뒤 괄호",
+      "text": "기준보다 {가} {가.방향} (표본 적음).",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "빈칸 뒤 낱말",
+      "text": "기준보다 {가} {가.방향} 다만 표본이 적습니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "표에 없음": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "빈칸 없이 낱말",
+      "text": "기준보다 {가} {가.방향}합니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "표에 없음": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "다 뒤 마침표",
+      "text": "기준보다 {가} {가.방향}다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "표에 없음": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "빈칸 뒤 자리표시자",
+      "text": "기준보다 {가} {가.방향} {나}입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "표에 없음": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "빈칸 편",
+      "text": "기준보다 {가} {가.방향} 편입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "편": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "편": 1
+        }
+      }
+    },
+    {
+      "name": "입니다",
+      "text": "기준보다 {가} {가.방향}입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "입니다": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "입니다": 1
+        }
+      }
+    },
+    {
+      "name": "이다",
+      "text": "기준보다 {가} {가.방향}이다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "이다": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "이다": 1
+        }
+      }
+    },
+    {
+      "name": "이며",
+      "text": "기준보다 {가} {가.방향}이며 표본은 적습니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "이며": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "이며": 1
+        }
+      }
+    },
+    {
+      "name": "따옴 고",
+      "text": "기준보다 {가} {가.방향}고 봅니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "고": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "고": 1
+        }
+      }
+    },
+    {
+      "name": "글 끝",
+      "text": "기준보다 {가} {가.방향}",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "문장부호·끝": 1
+        }
+      }
+    },
+    {
+      "name": "글 끝 빈칸",
+      "text": "기준보다 {가} {가.방향}   ",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "문장부호·끝": 1
+        }
+      }
+    },
+    {
+      "name": "가운뎃점",
+      "text": "기준보다 {가} {가.방향}·",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "문장부호·끝": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "문장부호·끝": 1
+        }
+      }
+    },
+    {
+      "name": "매물명 방향도 센다",
+      "text": "{매물명.방향} 다만 표본이 적습니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "표에 없음": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "표에 없음": 1
+        }
+      }
+    },
+    {
+      "name": "방향 자리 셋",
+      "text": "{가.방향} . {나.방향} 다만 {다.방향}이고 끝입니다.",
+      "stat_claims": [
+        {
+          "slot": "가",
+          "start_month": "202610",
+          "end_month": "202610"
+        }
+      ],
+      "want": {
+        "periods": [],
+        "numerals": 0,
+        "after": {
+          "이고": 1,
+          "문장부호·끝": 1,
+          "표에 없음": 1
+        }
+      },
+      "v1": {
+        "periods": [],
+        "after": {
+          "이고": 1,
+          "표에 없음": 2
+        }
+      }
+    }
+  ]
+}

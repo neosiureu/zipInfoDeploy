@@ -67,6 +67,25 @@ class DevicesCheckTest {
     }
 
     @Test
+    void variantsV1AddsTheTwoGateVariants(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+        // 순서 11d: v1은 v0의 판 열 그대로에 c11(B0+ +④)·c12(B1+ +④)를 더한다. 둘은 카드를 시스템 글에 붙이고 ④만 건다.
+        List<Variant> v0 = Variants.load(EXP.resolve("variants/variants_v0.json"));
+        List<Variant> v1 = Variants.load(EXP.resolve("variants/variants_v1.json"));
+        assertEquals(v0, v1.subList(0, 10));
+        assertEquals(List.of(new Variant("c11", "B0+ +④", "claude-haiku-5-5", Variant.CardMode.PROMPT, List.of(Part.GATE)),
+                new Variant("c12", "B1+ +④", "claude-opus-5-5", Variant.CardMode.PROMPT, List.of(Part.GATE))), v1.subList(10, 12));
+        Cards cards = Cards.load(EXP.resolve("cards/v1"));
+        DataSet data = Fixture.data(dir);
+        Setup b0plus = Setup.of(v1.get(1), data, cards, null, Memory.EMPTY, 20);
+        for (Variant v : v1.subList(10, 12)) {
+            Setup s = Setup.of(v, data, cards, null, Memory.EMPTY, 20);
+            assertEquals(b0plus.specs(), s.specs(), v.id() + ": 도구는 B0+와 같다(카드 도구·⓪ 도구가 없다)");
+            assertEquals(b0plus.system(), s.system(), v.id() + ": 시스템 글은 B0+와 같다(카드 전문을 붙임)");
+            assertEquals("④", s.config().hooks().stream().map(Hook::name).collect(Collectors.joining()), v.id());
+        }
+    }
+
+    @Test
     void lockPointsAtTheseCards() throws Exception {
         Cards cards = Cards.load(EXP.resolve("cards/v0"));
         assertEquals("지역 코드 정하기", cards.get(LearningLock.REGION_CARD).title());

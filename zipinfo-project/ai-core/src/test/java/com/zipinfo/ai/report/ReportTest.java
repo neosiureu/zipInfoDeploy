@@ -84,7 +84,8 @@ class ReportTest {
         ObjectNode bad = report("{가} {라} {가.방향} 두 배");
         ObjectNode s0 = (ObjectNode) bad.get("stat_claims").get(0);
         s0.put("basis", "법정동").put("sample_size", 5).put("provisional", false).put("value", 337410000).put("unit", "원");
-        assertEquals(List.of("BASIS", "SAMPLE", "PROVISIONAL", "NUMERAL", "PLACEHOLDER", "DIRECTION", "DIFF_HIDDEN", "BRACE", "REGISTER"), codes(bad, st));
+        assertEquals(List.of("BASIS", "SAMPLE", "PROVISIONAL", "NUMERAL", "PLACEHOLDER", "DIRECTION", "DIRECTION_PLACE", "DIFF_HIDDEN", "BRACE", "REGISTER"),
+                codes(bad, st));
         assertEquals("TEXT_FORM", codes(report("1층"), st).get(0));
     }
 
@@ -170,6 +171,38 @@ class ReportTest {
         assertEquals(List.of("PERIOD_WORD"), codes(r, st));
         ObjectNode ok = report("최근 한 달 거래로 보면 기준값 {가}보다 {나} {나.방향}.");
         assertEquals(List.of(), codes(ok, st));
+    }
+
+    @Test
+    void provisionalTwoMonthWordsAreTaken() {
+        // 검사기 v2(순서 11d): 두 달 말은 그 문장에 "잠정"이 있고 잠정 달에 걸친 통계 claim이 있으면 받는다. report()의 통계 claim은 202610~202610이다.
+        RunState st = ran();
+        assertEquals(List.of(), codes(report("최근 두 달은 잠정치라 바뀔 수 있습니다. 기준값 {가}보다 {나} {나.방향}."), st));
+        assertEquals(List.of(), codes(report("기준값 {가}보다 {나} {나.방향}. 두 달 동안의 값은 잠정입니다."), st));
+        assertEquals(List.of("PERIOD_WORD"), codes(report("최근 두 달 거래입니다. 이 값은 잠정치입니다. 기준값 {가}보다 {나} {나.방향}."), st), "잠정이 다른 문장");
+        assertEquals(List.of("PERIOD_WORD"), codes(report("최근 두 달을 봤습니다! 잠정치입니다. 기준값 {가}보다 {나} {나.방향}."), st), "느낌표도 문장을 나눈다");
+        assertEquals(List.of("PERIOD_WORD"), codes(report("최근 석 달은 잠정치입니다. 기준값 {가}보다 {나} {나.방향}."), st), "두 달만 받는다");
+        ObjectNode old = report("최근 두 달은 잠정치입니다. 기준값 {가}보다 {나} {나.방향}.");
+        ((ObjectNode) old.get("stat_claims").get(0)).put("start_month", "202608").put("end_month", "202608").put("provisional", false);
+        assertEquals(List.of("PERIOD", "PERIOD_WORD"), codes(old, st), "잠정 달에 걸친 통계 claim이 없다");
+    }
+
+    @Test
+    void directionSlotMustEndOrJoinItsSentence() {
+        // 검사기 v2(순서 11d): 방향 자리 바로 뒤 말이 갈래 표에 없으면 DIRECTION_PLACE. 빈칸 뒤 문장부호는 끝이고, 그리기가 그 빈칸을 먹는다.
+        RunState st = ran();
+        Report next = Report.parse(report("기준값 {가}보다 {나} {나.방향} 다만 표본이 적습니다."));
+        List<Finding> f = Checker.check(next, st, data.validity(), Renderer.render(next, st));
+        assertEquals(List.of("DIRECTION_PLACE"), f.stream().map(Finding::code).toList());
+        assertEquals("text", f.get(0).where());
+        assertEquals("{나.방향} 바로 뒤에 다음 말을 이어 썼다. 방향 자리 뒤에서 마침표로 문장을 끝내고 새 문장을 시작한다", f.get(0).prescription());
+        ObjectNode spaced = report("기준값 {가}보다 {나} {나.방향} . 다만 표본이 적습니다.");
+        assertEquals(List.of(), codes(spaced, st));
+        assertEquals("기준값 3억 3,741만원보다 3.7% 비쌉니다. 다만 표본이 적습니다.", Renderer.render(Report.parse(spaced), st));
+        ObjectNode comma = report("기준값 {가}보다 {나} {나.방향} , 다만 표본이 적습니다.");
+        assertEquals(List.of(), codes(comma, st));
+        assertEquals("기준값 3억 3,741만원보다 3.7% 비싸고, 다만 표본이 적습니다.", Renderer.render(Report.parse(comma), st));
+        assertEquals(List.of(), codes(report("기준값 {가}보다 {나} {나.방향}이고 표본은 적습니다."), st));
     }
 
     @Test

@@ -64,6 +64,42 @@ class KoTextTest {
     }
 
     @Test
+    void followWordsAndSpacedMarks11d() {
+        // 순서 11d: 겹친 단위 뒤에 와도 되는 말 열하나, 방향 자리 뒤 빈칸 다음 문장부호(빈칸을 먹는다). 빈칸 뒤 낱말은 그대로 "~고"다(검사기 v2가 잡는다).
+        Map<String, KoText.Slot> s = new HashMap<>();
+        s.put("가", new KoText.Slot(Q.of(3), "건", false, true));
+        s.put("나", new KoText.Slot(Q.of(3), "개월", false, true));
+        s.put("다", new KoText.Slot(Q.parse("3.7"), "%", false, true));
+        s.put("라", new KoText.Slot(Q.of(35000), "만원", false, true));
+        s.put("마", new KoText.Slot(Q.parse("3.7"), "%", true, true));
+        s.put("바", new KoText.Slot(Q.parse("-3.7"), "%", true, true));
+        s.put("사", new KoText.Slot(Q.of(0), "%", true, true));
+        String[][] cases = {
+            {"거래는 {가}건뿐입니다.", "거래는 3건뿐입니다."},
+            {"거래가 {가}건밖에 없습니다.", "거래가 3건밖에 없습니다."},
+            {"{나}개월째 거래가 없습니다.", "3개월째 거래가 없습니다."},
+            {"{나}개월마다 바뀝니다.", "3개월마다 바뀝니다."},
+            {"{다}%처럼 작습니다.", "3.7%처럼 작습니다."},
+            {"{가}건조차 없습니다.", "3건조차 없습니다."},
+            {"{가}건마저 줄었습니다.", "3건마저 줄었습니다."},
+            {"{라}만원대 매물입니다.", "3억 5,000만원대 매물입니다."},
+            {"거래는 {가}건남짓입니다.", "거래는 3건남짓입니다."},
+            {"{가}건하고 비슷합니다.", "3건하고 비슷합니다."},
+            {"{다}%랑 비슷합니다.", "3.7%랑 비슷합니다."},
+            {"기준보다 {마} {마.방향} .", "기준보다 3.7% 비쌉니다."},
+            {"기준보다 {바} {바.방향}  !", "기준보다 3.7% 쌉니다!"},
+            {"기준과 {사.방향} ?", "기준과 같습니다?"},
+            {"기준보다 {마} {마.방향} , 거래는 적습니다.", "기준보다 3.7% 비싸고, 거래는 적습니다."},
+            {"기준보다 {마} {마.방향} 거래는 적습니다.", "기준보다 3.7% 비싸고 거래는 적습니다."},
+            {"기준보다 {마} {마.방향}.", "기준보다 3.7% 비쌉니다."},
+        };
+        for (String[] c : cases) {
+            assertEquals(c[1], KoText.render(c[0], s, null), c[0]);
+            assertEquals(List.of(), KoText.check(c[1], Set.of()), c[1]);
+        }
+    }
+
+    @Test
     void checks() throws Exception {
         for (JsonNode c : load().get("checks")) {
             Set<String> allowed = KoText.latinWords(c.path("listing").asText(""), c.path("question").asText(""));

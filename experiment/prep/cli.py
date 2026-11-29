@@ -369,8 +369,8 @@ def cmd_questions(args):
 
 def cmd_score(args):
     """순서 8a·8b(순서 8 설계 d판, 8b 설계 2판): 한 단계의 기록을 묶기 검사하고 실행마다 값·규칙·판정을 매긴 뒤 15.9 지표·진단·비용을 낸다.
-    끝 코드 0 다 매김, 3 묶기 검사, 2 설정·파일."""
-    return score.run(args.settings, listings=args.listings, pin=PINS["listings"])
+    끝 코드 0 다 매김, 3 묶기 검사, 2 설정·파일. --config를 주지 않으면 기록의 검사기 판으로 채점 설정을 고른다(순서 11d: 11c를 채점 v3으로 다시 매길 때 준다)."""
+    return score.run(args.settings, listings=args.listings, pin=PINS["listings"], config=args.config)
 
 
 def cmd_mistakes(args):
@@ -417,6 +417,7 @@ def build_parser():
     s = sub.add_parser("score")
     s.add_argument("settings", help="하네스 설정 파일(experiment 폴더에서 본 경로, 예: harness/settings/pilot_v0.json)")
     s.add_argument("--listings", default=LISTINGS)
+    s.add_argument("--config", default=None, help="채점 설정 파일(experiment 폴더에서 본 경로, 예: prep/score_v3.json). 주지 않으면 기록의 검사기 판으로 고른다")
     s = sub.add_parser("mistakes")
     s.add_argument("settings", help="얼릴 단계의 하네스 설정 파일(예: harness/settings/pilot_v0.json)")
     s.add_argument("out", help="얼릴 파일(experiment 폴더에서 본 경로, 예: harness/frozen/mistakes_v0.json)")

@@ -1,0 +1,31 @@
+# 순서 11d 커밋 해시목록 (2026-11-29). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# 새 파일: 판 설정 variants_v1.json(c11 B0+ +④, c12 B1+ +④), 11d 설정 settings/pilot3_v2.json, 채점 설정 score_v3.json·score_v3_pilot3.json,
+#   예문 묶음 tests/data/rules_v2.json(검사기 v2·글 검사 v2), 시험 test_score_v3.py·RulesV2Test.java.
+# 고친 파일: ai-core KoText(겹친 단위 뒤 말 11, 방향 자리 뒤 빈칸 문장부호)·NumeralsV1(걸린 자리)·Checker(검사기 v2: 잠정 두 달 말, DIRECTION_PLACE)·
+#   Variants(④만 든 판은 카드 도구 없이)와 시험 셋, prep score.py(채점 v3)·numerals.py(글 검사 v2)·metrics.py·stats.py(보고 머리)·cli.py(--config)·
+#   README.md·prereg_score_v0.md와 시험 둘, 하네스 시험 둘(DevicesCheckTest·SettingsAndPricesTest).
+6EFBF76AB2AD7805BFCCB8A1CB17E3CF73B08A225B24E8A926C475103C899405  experiment/harness/settings/pilot3_v2.json
+54C8AFC0169D3956A0E87C63A25873730876C29248FDF620A00770AB2D8AE5E0  experiment/harness/src/test/java/com/zipinfo/harness/DevicesCheckTest.java
+0490010936357B9EF9E4A4563FD767D0A914465547E346CC0E8B33BBF413AFEB  experiment/harness/src/test/java/com/zipinfo/harness/SettingsAndPricesTest.java
+B2DFD846E98ABEAD3F5E06A7C7B656EC39C7A63A9CFFFE063D43343ED63BA454  experiment/prep/README.md
+0356B0D411D94365321508A697AE74B56DB4430CBE0C83387E78156738872518  experiment/prep/cli.py
+35F743BA9EAA72E18C1D2818D49F602A49754F6E4D0993B3AC99D9D7697E4A2E  experiment/prep/metrics.py
+9C43B06423928940305D8E21A9068F9EB12DE44994CC545E1ECAA419D8212A02  experiment/prep/numerals.py
+7242ED2536F01989BBDB1F012353FDB8921A40AFEC5F111025EB05C13E0EE3AE  experiment/prep/prereg_score_v0.md
+C8E76122072B91660BD07C8BD401256B4F6E95809B1CF7F3DD79A14D092C21E1  experiment/prep/score.py
+906ECBD4C791A7D4A980406BF20B5EE57867A08D287E055F8B1D3EDCCDE34E5E  experiment/prep/score_v3.json
+E99D37FCF095CA0B7E980BEBE711315A915FD75ECBE52FF86F84B6941A9DA8C8  experiment/prep/score_v3_pilot3.json
+69958BDA6CE89C312659543EEC7B0F3FF1E54413C2AB334E44B1D14E68282D51  experiment/prep/stats.py
+C21ECB371F89EBAAF24889DFC832AB90B82F7A0A7E389E94F9C3C258A57A3948  experiment/prep/tests/data/rules_v2.json
+41F4004B5BC6287F96874DB179D07A65D813B5D7B8D02B916D97E6C225375CBB  experiment/prep/tests/test_numerals.py
+E220369B644A7E74C3367A7AD8EA653B70CDF426D09926A5F06042DB601E9CBF  experiment/prep/tests/test_score_v2.py
+3031FBB35D7559FD1DB719187607B81C5B465D6E100A6181B12B242BE008CE21  experiment/prep/tests/test_score_v3.py
+6A07BE972F66F7E068C55013DA28D8EF46FF372B4D02012F0D1BC167DB6124B3  experiment/variants/variants_v1.json
+4343030CB0559F1BD764990223C44433BFCEB55EB108E6CE5E8FCCCC0441DE67  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/reflex/Variants.java
+318F8467458F769656CB9A77E795DDF370A16055EA818ED76C70B74359075228  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/report/Checker.java
+3B9F0F6CF8D4DB93195461532FD4C46EE997212828609D8B642BA664A38813E1  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/report/KoText.java
+CDAE13FF97B1D39B764D304AD79BA4064BA75B8E7E6FF97F0F0F2C49FB5FC432  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/report/NumeralsV1.java
+5C6AC550888530643BB2EEDE126DDF7CB9B37159DA359A8F5DFC0309954C189A  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/reflex/ReflexTest.java
+DEBFF5D52608724BFA02AF6DCBD7B17E27B0D3415C4F08D6A23B08C3A1C1AAA4  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/KoTextTest.java
+A03DED8B087CFD50562D36A5BC12778278A54B0E411C51F1E7DDFA9D8A71BF36  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/ReportTest.java
+4D0905C0AD145F0A4285A02B163471C6E6AFE874B01BE050EB90EA365954457F  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/RulesV2Test.java

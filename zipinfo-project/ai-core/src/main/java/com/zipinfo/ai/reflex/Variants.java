@@ -18,12 +18,13 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * 판 설정 파일(experiment/variants/variants_v0.json)을 읽는다. 어느 부품을 켤지는 이 파일이 정한다(설계안 7.1).
+ * 판 설정 파일(experiment/variants/variants_v0.json, 순서 11d부터 variants_v1.json)을 읽는다. 어느 부품을 켤지는 이 파일이 정한다(설계안 7.1).
  * 꼴: {"version": "v0", "variants": [{"id": "c01", "name": "B0", "model": "…", "cards": "none|prompt|tools", "parts": ["②", …]}, …]}
  * 지키는 것(틀리면 멈춘다)
  * - 판마다 칸은 id·name·model·cards·parts 다섯뿐이다.
  * - id는 영문 소문자·숫자 1~8자다(custom_id에 넣는다, 01 229줄). id와 name은 겹치지 않는다.
- * - 부품은 겹치지 않는다. 부품이 있는 판은 카드를 도구로 읽는다(7.7의 ①+⓪ … 전부).
+ * - 부품은 겹치지 않는다. ④ 밖의 부품이 있는 판은 카드를 도구로 읽는다(7.7의 ①+⓪ … 전부). ④(근거 문지기)는 카드 도구를 쓰지 않아
+ *   카드를 주지 않거나 시스템 글에 붙인 판에도 건다(순서 11d의 c11·c12).
  */
 public final class Variants {
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -88,8 +89,8 @@ public final class Variants {
                     throw new IllegalArgumentException("부품이 겹치거나 글이 아니다: " + id);
                 }
             }
-            if (!parts.isEmpty() && cards != Variant.CardMode.TOOLS) {
-                throw new IllegalArgumentException("부품이 있는 판은 카드를 도구로 읽는다: " + id);
+            if (parts.stream().anyMatch(p -> p != Part.GATE) && cards != Variant.CardMode.TOOLS) {
+                throw new IllegalArgumentException("④ 밖의 부품이 있는 판은 카드를 도구로 읽는다: " + id);
             }
             out.add(new Variant(id, name, model, cards, List.copyOf(parts)));
         }

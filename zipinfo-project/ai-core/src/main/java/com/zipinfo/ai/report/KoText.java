@@ -155,9 +155,13 @@ public final class KoText {
         DUP.put("년", List.of("년"));
     }
 
-    /** 지운 단위 말 뒤에 와도 되는 말(조사·이음). 이것이 아닌 한글이 오면 다른 낱말(원래·건물 등)이라 지우지 않는다. */
+    /**
+     * 지운 단위 말 뒤에 와도 되는 말(조사·이음). 이것이 아닌 한글이 오면 다른 낱말(원래·건물 등)이라 지우지 않는다.
+     * 순서 11d: 뿐·밖에·째·마다·처럼·조차·마저·대·남짓·하고·랑을 더했다(11c FORMAT 9개가 모두 "건뿐"의 겹침이었다).
+     */
     static final List<String> FOLLOW = List.of("으로", "로", "을", "를", "이었", "이다", "입니다", "이고", "이며", "이지만", "이라", "이면", "이나",
-            "인", "이", "가", "은", "는", "과", "와", "의", "에", "도", "만", "보다", "까지", "부터", "씩", "당", "정도", "가량", "쯤", "나", "면", "였", "짜리");
+            "인", "이", "가", "은", "는", "과", "와", "의", "에", "도", "만", "보다", "까지", "부터", "씩", "당", "정도", "가량", "쯤", "나", "면", "였", "짜리",
+            "뿐", "밖에", "째", "마다", "처럼", "조차", "마저", "대", "남짓", "하고", "랑");
 
     private static boolean followOk(String after) {
         if (after.isEmpty() || !hangul(after.charAt(0))) {
@@ -209,8 +213,9 @@ public final class KoText {
     static final Dir DOWN = new Dir("쌉니다", "싸고", "싸며", "싼", "싸다");
     static final Dir SAME = new Dir("같습니다", "같고", "같으며", "비슷한", "같다");
     private static final Pattern PYEON = Pattern.compile("^ ?편(입니다|이다)?");
+    private static final Pattern SPACE_MARK = Pattern.compile("^[ \\t]+(?=[.,!?])");
 
-    /** 방향 말과, 뒤 글에서 그 말이 먹은 글자 수(5.1-5 표). */
+    /** 방향 말과, 뒤 글에서 그 말이 먹은 글자 수(5.1-5 표). 순서 11d: 빈칸 뒤 문장부호(" .")는 그 빈칸을 먹고 문장부호 앞 꼴로 쓴다(쉼표면 "~고"). */
     static Object[] direction(int sign, String rest) {
         Dir f = sign > 0 ? UP : (sign < 0 ? DOWN : SAME);
         for (String[] w : new String[][] {{"입니다", "fin"}, {"이다", "fin"}, {"이고", "go"}, {"이며", "myeo"}}) {
@@ -232,6 +237,10 @@ public final class KoText {
         }
         if (rest.startsWith("고")) {
             return new Object[] {f.base(), 0};
+        }
+        Matcher sp = SPACE_MARK.matcher(rest);
+        if (sp.find()) {
+            return new Object[] {rest.charAt(sp.end()) == ',' ? f.go() : f.fin(), sp.end()};
         }
         if (rest.startsWith(",") || (rest.length() > 1 && rest.charAt(0) == ' ' && hangul(rest.charAt(1)))) {
             return new Object[] {f.go(), 0};
