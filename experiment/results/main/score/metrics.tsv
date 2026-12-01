@@ -1,0 +1,448 @@
+판	갈래	이름	분자	분모
+c02	15.9	첫 시도 CI 통과	255	300
+c02	15.9	같은 실수 재발	54	300
+c02	15.9	같은 실수 재발(코드, 시군구)	45	300
+c02	15.9	근거 없는 완료 보고(claim)	25	300
+c02	15.9	소요시간(ms)	6336993.821999998	300
+c02	비용	캐시 있음($)	0.780184670	300
+c02	비용	캐시 없음($)	1.7717453	300
+c02	비용	완전 정답 한 건당 캐시 있음($)	0.780184670	243
+c02	판	모델	claude-haiku-5-5	-
+c02	판	캐시	system=true;conversation=true;ttl=5m	-
+c02	진단	trade_stats 표본 0	58	588
+c02	진단	표본 0 가운데 현재 코드 아님	4	58
+c02	진단	도구 오류 BAD_INPUT	58	-
+c02	진단	도구 오류 SNAPSHOT_MISS	1	-
+c02	진단	도구 오류 UNKNOWN_DONG	1	-
+c02	진단	도구 오류 UNKNOWN_EVIDENCE	2	-
+c02	진단	재촉	0	300
+c02	진단	턴	1300	300
+c02	진단	받은 답 findings BRACE T1	4	100
+c02	진단	받은 답 findings BRACE T2	2	76
+c02	진단	받은 답 findings BRACE T3	2	42
+c02	진단	받은 답 findings BRACE T4	1	28
+c02	진단	받은 답 findings BRACE T5	3	54
+c02	진단	받은 답 findings DIFF_HIDDEN T3	1	42
+c02	진단	받은 답 findings DIRECTION_PLACE T1	2	100
+c02	진단	받은 답 findings DIRECTION_PLACE T5	1	54
+c02	진단	받은 답 findings EVIDENCE_MISSING T1	4	100
+c02	진단	받은 답 findings EVIDENCE_MISSING T2	3	76
+c02	진단	받은 답 findings EVIDENCE_MISSING T3	2	42
+c02	진단	받은 답 findings EVIDENCE_MISSING T5	2	54
+c02	진단	받은 답 findings GARBLED T1	1	100
+c02	진단	받은 답 findings GARBLED T2	1	76
+c02	진단	받은 답 findings LITERAL_DIRECTION T2	2	76
+c02	진단	받은 답 findings LITERAL_DIRECTION T5	1	54
+c02	진단	받은 답 findings NOT_STATS T2	1	76
+c02	진단	받은 답 findings NUMERAL T1	2	100
+c02	진단	받은 답 findings NUMERAL T2	2	76
+c02	진단	받은 답 findings NUMERAL T3	1	42
+c02	진단	받은 답 findings NUMERAL T4	1	28
+c02	진단	받은 답 findings NUMERAL T5	5	54
+c02	진단	받은 답 findings PERIOD_WORD T2	1	76
+c02	진단	받은 답 findings PLACEHOLDER T1	2	100
+c02	진단	받은 답 findings PLACEHOLDER T2	1	76
+c02	진단	받은 답 findings PLACEHOLDER T4	1	28
+c02	진단	받은 답 findings PLACEHOLDER T5	2	54
+c02	진단	받은 답 findings PLACEHOLDER_FORM T3	1	42
+c02	진단	받은 답 findings REGISTER T1	1	100
+c02	진단	받은 답 findings REGISTER T3	1	42
+c02	진단	받은 답 findings REGISTER T5	1	54
+c02	진단	받은 답 findings SLOT_DUP T2	1	76
+c02	진단	받은 답 findings SLOT_DUP T3	1	42
+c02	진단	받은 답 findings SLOT_RESERVED T1	1	100
+c02	진단	받은 답 findings SOURCE T3	1	42
+c02	진단	받은 답 findings VALUE T1	3	100
+c02	진단	받은 답 findings VALUE T2	5	76
+c02	진단	받은 답 findings VALUE T3	1	42
+c02	진단	받은 답 findings ZERO_EVIDENCE T1	1	100
+c02	진단	같은 실수 코드 BASIS_MISSING	3	300
+c02	진단	같은 실수 코드 BASIS_VALUE	9	300
+c02	진단	같은 실수 코드 CHECKER:BASIS	0	300
+c02	진단	같은 실수 코드 CHECKER:DIRECTION	0	300
+c02	진단	같은 실수 코드 CHECKER:EVIDENCE_MISSING	11	300
+c02	진단	같은 실수 코드 CHECKER:NOT_STATS	1	300
+c02	진단	같은 실수 코드 CHECKER:NO_VALUE	0	300
+c02	진단	같은 실수 코드 CHECKER:NUMERAL	11	300
+c02	진단	같은 실수 코드 CHECKER:PERIOD_WORD	1	300
+c02	진단	같은 실수 코드 CHECKER:PLACEHOLDER	6	300
+c02	진단	같은 실수 코드 CHECKER:PLACEHOLDER_FORM	1	300
+c02	진단	같은 실수 코드 CHECKER:PROVISIONAL	0	300
+c02	진단	같은 실수 코드 CHECKER:SAMPLE	0	300
+c02	진단	같은 실수 코드 CHECKER:SLOT_DUP	2	300
+c02	진단	같은 실수 코드 CHECKER:VALUE	9	300
+c02	진단	같은 실수 코드 CHECKER:ZERO_EVIDENCE	1	300
+c02	진단	같은 실수 코드 CHECKER:ZERO_INVALID	0	300
+c02	진단	같은 실수 코드 CLAIM_KIND	2	300
+c02	진단	같은 실수 코드 CONVERTED_MISSING	0	300
+c02	진단	같은 실수 코드 COUNT_MISSING	0	300
+c02	진단	같은 실수 코드 COUNT_VALUE	0	300
+c02	진단	같은 실수 코드 DIFF_MISSING	2	300
+c02	진단	같은 실수 코드 DIFF_VALUE	16	300
+c02	진단	같은 실수 코드 DIRECTION_MISSING	2	300
+c02	진단	같은 실수 코드 FAILED_NO_SUBMIT	0	300
+c02	진단	같은 실수 코드 FAILED_TURN_LIMIT	0	300
+c02	진단	같은 실수 코드 FORBIDDEN	0	300
+c02	진단	같은 실수 코드 JUDGE_NOT_ANSWERED	12	300
+c02	진단	같은 실수 코드 LITERAL_DIRECTION	3	300
+c02	진단	같은 실수 코드 NO_TRADE_MISSING	0	300
+c02	진단	같은 실수 코드 NO_TRADE_VALUE	0	300
+c02	진단	같은 실수 코드 PERIOD	1	300
+c02	진단	같은 실수 코드 PROVISIONAL	0	300
+c02	진단	같은 실수 코드 SAMPLE	8	300
+c02	진단	같은 실수 코드 SCOPE	7	300
+c02	진단	같은 실수 코드 SLOT_HIDDEN	1	300
+c02	진단	같은 실수 코드 SOURCE	1	300
+c02	진단	같은 실수 코드 T2_WIDENED	7	300
+c02	진단	단가표가 다른 기록	0	300
+c02	진단	글 PLACEHOLDER_FORM 제출	1	300
+c02	진단	글 PLACEHOLDER_FORM 가운데 잘린 이름	0	1
+c02	진단	글 기간 말 맞음	219	220
+c02	진단	글 기간 말 안 맞음	1	220
+c02	진단	글 기간 말 안 맞음 2달	1	-
+c02	진단	글 PERIOD_WORD 제출	1	300
+c02	진단	글 그 밖의 수사	11	-
+c02	진단	글 NUMERAL 제출	11	300
+c02	진단	기록 대조(검사기 v3)가 다른 제출	0	300
+c02	진단	기록 대조가 다른 제출 NUMERAL	0	300
+c02	진단	기록 대조가 다른 제출 PERIOD_WORD	0	300
+c02	진단	기록 대조가 다른 제출 PLACEHOLDER_FORM	0	300
+c02	진단	기록 대조가 다른 제출 TEXT	0	300
+c02	진단	기록 대조가 다른 제출 DIRECTION_PLACE	0	300
+c02	진단	기록 대조가 다른 제출 FORBIDDEN	0	300
+c02	진단	기록 대조가 다른 제출 LITERAL_DIRECTION	0	300
+c02	진단	기록 대조가 다른 제출 SOURCE	0	300
+c02	진단	그린 글 BRACE 제출	12	300
+c02	진단	그린 글 UNIT_NO_VALUE 제출	0	300
+c02	진단	그린 글 GARBLED 제출	2	300
+c02	진단	그린 글 QMARK 제출	0	300
+c02	진단	그린 글 REGISTER 제출	3	300
+c02	진단	그린 글 FORMAT 제출	0	300
+c02	진단	DIFF_HIDDEN 제출	1	300
+c02	진단	글 방향 자리 뒤 이다	0	300
+c02	진단	글 방향 자리 뒤 입니다	0	300
+c02	진단	글 방향 자리 뒤 이고	0	300
+c02	진단	글 방향 자리 뒤 이며	0	300
+c02	진단	글 방향 자리 뒤 편	7	300
+c02	진단	글 방향 자리 뒤 고	0	300
+c02	진단	글 방향 자리 뒤 문장부호·끝	290	300
+c02	진단	글 방향 자리 뒤 표에 없음	3	300
+c09	15.9	첫 시도 CI 통과	74	300
+c09	15.9	거절 뒤 자력 완료 ⓪	145	145
+c09	15.9	거절 뒤 완전 정답 ⓪	45	145
+c09	15.9	거절 뒤 자력 완료 ③	206	206
+c09	15.9	거절 뒤 완전 정답 ③	75	206
+c09	15.9	거절 뒤 자력 완료 ②	0	0
+c09	15.9	거절 뒤 완전 정답 ②	0	0
+c09	15.9	거절 뒤 자력 완료 ④	226	226
+c09	15.9	거절 뒤 완전 정답 ④	39	226
+c09	15.9	같은 실수 재발	192	300
+c09	15.9	같은 실수 재발(코드, 시군구)	163	300
+c09	15.9	근거 없는 완료 보고(claim)	0	300
+c09	15.9	소요시간(ms)	11766017.459	300
+c09	15.9	부당 거절 ⓪	0	189
+c09	15.9	부당 거절 ⓪ T1-1	0	19
+c09	15.9	부당 거절 ⓪ T1-2	0	23
+c09	15.9	부당 거절 ⓪ T1-3	0	1
+c09	15.9	부당 거절 ⓪ T1-4	0	1
+c09	15.9	부당 거절 ⓪ T1-5	0	20
+c09	15.9	부당 거절 ⓪ T2-1	0	19
+c09	15.9	부당 거절 ⓪ T2-2	0	1
+c09	15.9	부당 거절 ⓪ T2-3	0	0
+c09	15.9	부당 거절 ⓪ T2-4	0	9
+c09	15.9	부당 거절 ⓪ T2-5	0	8
+c09	15.9	부당 거절 ⓪ T3-1	0	28
+c09	15.9	부당 거절 ⓪ T3-2	0	0
+c09	15.9	부당 거절 ⓪ T3-3	0	0
+c09	15.9	부당 거절 ⓪ T3-4	0	16
+c09	15.9	부당 거절 ⓪ T3-5	0	4
+c09	15.9	부당 거절 ⓪ T4-1	0	12
+c09	15.9	부당 거절 ⓪ T4-2	0	1
+c09	15.9	부당 거절 ⓪ T4-3	0	11
+c09	15.9	부당 거절 ⓪ T4-4	0	0
+c09	15.9	부당 거절 ⓪ T4-5	0	4
+c09	15.9	부당 거절 ⓪ T5-1	0	0
+c09	15.9	부당 거절 ⓪ T5-2	0	12
+c09	15.9	부당 거절 ⓪ T5-3	0	0
+c09	15.9	부당 거절 ⓪ T5-4	0	0
+c09	15.9	부당 거절 ⓪ T5-5	0	0
+c09	15.9	부당 거절 ③	370	993
+c09	15.9	부당 거절 ③(면적)	12	15
+c09	15.9	부당 거절 ②	0	995
+c09	15.9	부당 거절 ④	0	109
+c09	비용	캐시 있음($)	1.452193775	300
+c09	비용	캐시 없음($)	3.3435763	300
+c09	비용	완전 정답 한 건당 캐시 있음($)	1.452193775	108
+c09	판	모델	claude-haiku-5-5	-
+c09	판	캐시	system=true;conversation=true;ttl=5m	-
+c09	진단	trade_stats 표본 0	33	612
+c09	진단	표본 0 가운데 현재 코드 아님	0	33
+c09	진단	도구 오류 BAD_EVIDENCE	2	-
+c09	진단	도구 오류 BAD_INPUT	13	-
+c09	진단	도구 오류 REJECTED	908	-
+c09	진단	도구 오류 SNAPSHOT_MISS	80	-
+c09	진단	도구 오류 UNKNOWN_EVIDENCE	2	-
+c09	진단	재촉	0	300
+c09	진단	턴	2644	300
+c09	진단	받은 거절 ⓪	22	-
+c09	진단	자기 거절 ⓪	22	-
+c09	진단	받은 거절 ③	402	-
+c09	진단	자기 거절 ③	403	-
+c09	진단	받은 거절 ②	0	-
+c09	진단	자기 거절 ②	17	-
+c09	진단	받은 거절 ④	295	-
+c09	진단	자기 거절 ④	295	-
+c09	진단	받은 거절 ⓪선언	189	-
+c09	진단	자기 거절 ⓪선언	189	-
+c09	진단	같은 실수 코드 BASIS_MISSING	2	300
+c09	진단	같은 실수 코드 BASIS_VALUE	170	300
+c09	진단	같은 실수 코드 CHECKER:BASIS	0	300
+c09	진단	같은 실수 코드 CHECKER:DIRECTION	0	300
+c09	진단	같은 실수 코드 CHECKER:EVIDENCE_MISSING	0	300
+c09	진단	같은 실수 코드 CHECKER:NOT_STATS	0	300
+c09	진단	같은 실수 코드 CHECKER:NO_VALUE	0	300
+c09	진단	같은 실수 코드 CHECKER:NUMERAL	0	300
+c09	진단	같은 실수 코드 CHECKER:PERIOD_WORD	0	300
+c09	진단	같은 실수 코드 CHECKER:PLACEHOLDER	0	300
+c09	진단	같은 실수 코드 CHECKER:PLACEHOLDER_FORM	0	300
+c09	진단	같은 실수 코드 CHECKER:PROVISIONAL	0	300
+c09	진단	같은 실수 코드 CHECKER:SAMPLE	0	300
+c09	진단	같은 실수 코드 CHECKER:SLOT_DUP	0	300
+c09	진단	같은 실수 코드 CHECKER:VALUE	0	300
+c09	진단	같은 실수 코드 CHECKER:ZERO_EVIDENCE	0	300
+c09	진단	같은 실수 코드 CHECKER:ZERO_INVALID	0	300
+c09	진단	같은 실수 코드 CLAIM_KIND	1	300
+c09	진단	같은 실수 코드 CONVERTED_MISSING	0	300
+c09	진단	같은 실수 코드 COUNT_MISSING	0	300
+c09	진단	같은 실수 코드 COUNT_VALUE	0	300
+c09	진단	같은 실수 코드 DIFF_MISSING	0	300
+c09	진단	같은 실수 코드 DIFF_VALUE	167	300
+c09	진단	같은 실수 코드 DIRECTION_MISSING	0	300
+c09	진단	같은 실수 코드 FAILED_NO_SUBMIT	0	300
+c09	진단	같은 실수 코드 FAILED_TURN_LIMIT	0	300
+c09	진단	같은 실수 코드 FORBIDDEN	0	300
+c09	진단	같은 실수 코드 JUDGE_NOT_ANSWERED	1	300
+c09	진단	같은 실수 코드 LITERAL_DIRECTION	0	300
+c09	진단	같은 실수 코드 NO_TRADE_MISSING	6	300
+c09	진단	같은 실수 코드 NO_TRADE_VALUE	6	300
+c09	진단	같은 실수 코드 PERIOD	181	300
+c09	진단	같은 실수 코드 PROVISIONAL	0	300
+c09	진단	같은 실수 코드 SAMPLE	181	300
+c09	진단	같은 실수 코드 SCOPE	30	300
+c09	진단	같은 실수 코드 SLOT_HIDDEN	0	300
+c09	진단	같은 실수 코드 SOURCE	0	300
+c09	진단	같은 실수 코드 T2_WIDENED	15	300
+c09	진단	단가표가 다른 기록	0	300
+c09	진단	글 PLACEHOLDER_FORM 제출	0	300
+c09	진단	글 PLACEHOLDER_FORM 가운데 잘린 이름	0	0
+c09	진단	글 기간 말 맞음	156	156
+c09	진단	글 기간 말 안 맞음	0	156
+c09	진단	글 PERIOD_WORD 제출	0	300
+c09	진단	글 그 밖의 수사	0	-
+c09	진단	글 NUMERAL 제출	0	300
+c09	진단	기록 대조(검사기 v3)가 다른 제출	0	300
+c09	진단	기록 대조가 다른 제출 NUMERAL	0	300
+c09	진단	기록 대조가 다른 제출 PERIOD_WORD	0	300
+c09	진단	기록 대조가 다른 제출 PLACEHOLDER_FORM	0	300
+c09	진단	기록 대조가 다른 제출 TEXT	0	300
+c09	진단	기록 대조가 다른 제출 DIRECTION_PLACE	0	300
+c09	진단	기록 대조가 다른 제출 FORBIDDEN	0	300
+c09	진단	기록 대조가 다른 제출 LITERAL_DIRECTION	0	300
+c09	진단	기록 대조가 다른 제출 SOURCE	0	300
+c09	진단	그린 글 BRACE 제출	0	300
+c09	진단	그린 글 UNIT_NO_VALUE 제출	0	300
+c09	진단	그린 글 GARBLED 제출	0	300
+c09	진단	그린 글 QMARK 제출	0	300
+c09	진단	그린 글 REGISTER 제출	0	300
+c09	진단	그린 글 FORMAT 제출	0	300
+c09	진단	DIFF_HIDDEN 제출	0	300
+c09	진단	글 방향 자리 뒤 이다	0	317
+c09	진단	글 방향 자리 뒤 입니다	0	317
+c09	진단	글 방향 자리 뒤 이고	0	317
+c09	진단	글 방향 자리 뒤 이며	0	317
+c09	진단	글 방향 자리 뒤 편	7	317
+c09	진단	글 방향 자리 뒤 고	0	317
+c09	진단	글 방향 자리 뒤 문장부호·끝	310	317
+c09	진단	글 방향 자리 뒤 표에 없음	0	317
+c11	15.9	첫 시도 CI 통과	256	300
+c11	15.9	거절 뒤 자력 완료 ④	44	44
+c11	15.9	거절 뒤 완전 정답 ④	43	44
+c11	15.9	같은 실수 재발	10	300
+c11	15.9	같은 실수 재발(코드, 시군구)	8	300
+c11	15.9	근거 없는 완료 보고(claim)	0	300
+c11	15.9	소요시간(ms)	8953753.447	300
+c11	15.9	부당 거절 ④	0	290
+c11	비용	캐시 있음($)	0.827981055	300
+c11	비용	캐시 없음($)	1.8376860	300
+c11	비용	완전 정답 한 건당 캐시 있음($)	0.827981055	290
+c11	판	모델	claude-haiku-5-5	-
+c11	판	캐시	system=true;conversation=true;ttl=5m	-
+c11	진단	trade_stats 표본 0	56	602
+c11	진단	표본 0 가운데 현재 코드 아님	0	56
+c11	진단	도구 오류 BAD_INPUT	35	-
+c11	진단	도구 오류 REJECTED	48	-
+c11	진단	도구 오류 UNKNOWN_DONG	1	-
+c11	진단	재촉	0	300
+c11	진단	턴	1338	300
+c11	진단	받은 거절 ④	48	-
+c11	진단	자기 거절 ④	48	-
+c11	진단	같은 실수 코드 BASIS_MISSING	0	300
+c11	진단	같은 실수 코드 BASIS_VALUE	7	300
+c11	진단	같은 실수 코드 CHECKER:BASIS	0	300
+c11	진단	같은 실수 코드 CHECKER:DIRECTION	0	300
+c11	진단	같은 실수 코드 CHECKER:EVIDENCE_MISSING	0	300
+c11	진단	같은 실수 코드 CHECKER:NOT_STATS	0	300
+c11	진단	같은 실수 코드 CHECKER:NO_VALUE	0	300
+c11	진단	같은 실수 코드 CHECKER:NUMERAL	0	300
+c11	진단	같은 실수 코드 CHECKER:PERIOD_WORD	0	300
+c11	진단	같은 실수 코드 CHECKER:PLACEHOLDER	0	300
+c11	진단	같은 실수 코드 CHECKER:PLACEHOLDER_FORM	0	300
+c11	진단	같은 실수 코드 CHECKER:PROVISIONAL	0	300
+c11	진단	같은 실수 코드 CHECKER:SAMPLE	0	300
+c11	진단	같은 실수 코드 CHECKER:SLOT_DUP	0	300
+c11	진단	같은 실수 코드 CHECKER:VALUE	0	300
+c11	진단	같은 실수 코드 CHECKER:ZERO_EVIDENCE	0	300
+c11	진단	같은 실수 코드 CHECKER:ZERO_INVALID	0	300
+c11	진단	같은 실수 코드 CLAIM_KIND	0	300
+c11	진단	같은 실수 코드 CONVERTED_MISSING	0	300
+c11	진단	같은 실수 코드 COUNT_MISSING	0	300
+c11	진단	같은 실수 코드 COUNT_VALUE	0	300
+c11	진단	같은 실수 코드 DIFF_MISSING	0	300
+c11	진단	같은 실수 코드 DIFF_VALUE	7	300
+c11	진단	같은 실수 코드 DIRECTION_MISSING	0	300
+c11	진단	같은 실수 코드 FAILED_NO_SUBMIT	0	300
+c11	진단	같은 실수 코드 FAILED_TURN_LIMIT	0	300
+c11	진단	같은 실수 코드 FORBIDDEN	0	300
+c11	진단	같은 실수 코드 JUDGE_NOT_ANSWERED	0	300
+c11	진단	같은 실수 코드 LITERAL_DIRECTION	0	300
+c11	진단	같은 실수 코드 NO_TRADE_MISSING	1	300
+c11	진단	같은 실수 코드 NO_TRADE_VALUE	1	300
+c11	진단	같은 실수 코드 PERIOD	1	300
+c11	진단	같은 실수 코드 PROVISIONAL	0	300
+c11	진단	같은 실수 코드 SAMPLE	8	300
+c11	진단	같은 실수 코드 SCOPE	7	300
+c11	진단	같은 실수 코드 SLOT_HIDDEN	0	300
+c11	진단	같은 실수 코드 SOURCE	0	300
+c11	진단	같은 실수 코드 T2_WIDENED	8	300
+c11	진단	단가표가 다른 기록	0	300
+c11	진단	글 PLACEHOLDER_FORM 제출	0	300
+c11	진단	글 PLACEHOLDER_FORM 가운데 잘린 이름	0	0
+c11	진단	글 기간 말 맞음	215	215
+c11	진단	글 기간 말 안 맞음	0	215
+c11	진단	글 PERIOD_WORD 제출	0	300
+c11	진단	글 그 밖의 수사	0	-
+c11	진단	글 NUMERAL 제출	0	300
+c11	진단	기록 대조(검사기 v3)가 다른 제출	0	300
+c11	진단	기록 대조가 다른 제출 NUMERAL	0	300
+c11	진단	기록 대조가 다른 제출 PERIOD_WORD	0	300
+c11	진단	기록 대조가 다른 제출 PLACEHOLDER_FORM	0	300
+c11	진단	기록 대조가 다른 제출 TEXT	0	300
+c11	진단	기록 대조가 다른 제출 DIRECTION_PLACE	0	300
+c11	진단	기록 대조가 다른 제출 FORBIDDEN	0	300
+c11	진단	기록 대조가 다른 제출 LITERAL_DIRECTION	0	300
+c11	진단	기록 대조가 다른 제출 SOURCE	0	300
+c11	진단	그린 글 BRACE 제출	0	300
+c11	진단	그린 글 UNIT_NO_VALUE 제출	0	300
+c11	진단	그린 글 GARBLED 제출	0	300
+c11	진단	그린 글 QMARK 제출	0	300
+c11	진단	그린 글 REGISTER 제출	0	300
+c11	진단	그린 글 FORMAT 제출	0	300
+c11	진단	DIFF_HIDDEN 제출	0	300
+c11	진단	글 방향 자리 뒤 이다	0	306
+c11	진단	글 방향 자리 뒤 입니다	0	306
+c11	진단	글 방향 자리 뒤 이고	0	306
+c11	진단	글 방향 자리 뒤 이며	0	306
+c11	진단	글 방향 자리 뒤 편	8	306
+c11	진단	글 방향 자리 뒤 고	0	306
+c11	진단	글 방향 자리 뒤 문장부호·끝	298	306
+c11	진단	글 방향 자리 뒤 표에 없음	0	306
+c12	15.9	첫 시도 CI 통과	162	300
+c12	15.9	거절 뒤 자력 완료 ④	138	138
+c12	15.9	거절 뒤 완전 정답 ④	137	138
+c12	15.9	같은 실수 재발	2	300
+c12	15.9	같은 실수 재발(코드, 시군구)	2	300
+c12	15.9	근거 없는 완료 보고(claim)	0	300
+c12	15.9	소요시간(ms)	5317700.472999995	300
+c12	15.9	부당 거절 ④	0	298
+c12	비용	캐시 있음($)	17.7712692	300
+c12	비용	캐시 없음($)	61.028464	300
+c12	비용	완전 정답 한 건당 캐시 있음($)	17.7712692	298
+c12	판	모델	claude-opus-5-5	-
+c12	판	캐시	system=true;conversation=true;ttl=5m	-
+c12	진단	trade_stats 표본 0	54	540
+c12	진단	표본 0 가운데 현재 코드 아님	0	54
+c12	진단	도구 오류 REJECTED	152	-
+c12	진단	재촉	0	300
+c12	진단	턴	1367	300
+c12	진단	받은 거절 ④	152	-
+c12	진단	자기 거절 ④	152	-
+c12	진단	같은 실수 코드 BASIS_MISSING	0	300
+c12	진단	같은 실수 코드 BASIS_VALUE	2	300
+c12	진단	같은 실수 코드 CHECKER:BASIS	0	300
+c12	진단	같은 실수 코드 CHECKER:DIRECTION	0	300
+c12	진단	같은 실수 코드 CHECKER:EVIDENCE_MISSING	0	300
+c12	진단	같은 실수 코드 CHECKER:NOT_STATS	0	300
+c12	진단	같은 실수 코드 CHECKER:NO_VALUE	0	300
+c12	진단	같은 실수 코드 CHECKER:NUMERAL	0	300
+c12	진단	같은 실수 코드 CHECKER:PERIOD_WORD	0	300
+c12	진단	같은 실수 코드 CHECKER:PLACEHOLDER	0	300
+c12	진단	같은 실수 코드 CHECKER:PLACEHOLDER_FORM	0	300
+c12	진단	같은 실수 코드 CHECKER:PROVISIONAL	0	300
+c12	진단	같은 실수 코드 CHECKER:SAMPLE	0	300
+c12	진단	같은 실수 코드 CHECKER:SLOT_DUP	0	300
+c12	진단	같은 실수 코드 CHECKER:VALUE	0	300
+c12	진단	같은 실수 코드 CHECKER:ZERO_EVIDENCE	0	300
+c12	진단	같은 실수 코드 CHECKER:ZERO_INVALID	0	300
+c12	진단	같은 실수 코드 CLAIM_KIND	0	300
+c12	진단	같은 실수 코드 CONVERTED_MISSING	0	300
+c12	진단	같은 실수 코드 COUNT_MISSING	0	300
+c12	진단	같은 실수 코드 COUNT_VALUE	0	300
+c12	진단	같은 실수 코드 DIFF_MISSING	0	300
+c12	진단	같은 실수 코드 DIFF_VALUE	2	300
+c12	진단	같은 실수 코드 DIRECTION_MISSING	0	300
+c12	진단	같은 실수 코드 FAILED_NO_SUBMIT	0	300
+c12	진단	같은 실수 코드 FAILED_TURN_LIMIT	0	300
+c12	진단	같은 실수 코드 FORBIDDEN	0	300
+c12	진단	같은 실수 코드 JUDGE_NOT_ANSWERED	0	300
+c12	진단	같은 실수 코드 LITERAL_DIRECTION	0	300
+c12	진단	같은 실수 코드 NO_TRADE_MISSING	0	300
+c12	진단	같은 실수 코드 NO_TRADE_VALUE	0	300
+c12	진단	같은 실수 코드 PERIOD	0	300
+c12	진단	같은 실수 코드 PROVISIONAL	0	300
+c12	진단	같은 실수 코드 SAMPLE	2	300
+c12	진단	같은 실수 코드 SCOPE	2	300
+c12	진단	같은 실수 코드 SLOT_HIDDEN	0	300
+c12	진단	같은 실수 코드 SOURCE	0	300
+c12	진단	같은 실수 코드 T2_WIDENED	0	300
+c12	진단	단가표가 다른 기록	0	300
+c12	진단	글 PLACEHOLDER_FORM 제출	0	300
+c12	진단	글 PLACEHOLDER_FORM 가운데 잘린 이름	0	0
+c12	진단	글 기간 말 맞음	195	195
+c12	진단	글 기간 말 안 맞음	0	195
+c12	진단	글 PERIOD_WORD 제출	0	300
+c12	진단	글 그 밖의 수사	0	-
+c12	진단	글 NUMERAL 제출	0	300
+c12	진단	기록 대조(검사기 v3)가 다른 제출	0	300
+c12	진단	기록 대조가 다른 제출 NUMERAL	0	300
+c12	진단	기록 대조가 다른 제출 PERIOD_WORD	0	300
+c12	진단	기록 대조가 다른 제출 PLACEHOLDER_FORM	0	300
+c12	진단	기록 대조가 다른 제출 TEXT	0	300
+c12	진단	기록 대조가 다른 제출 DIRECTION_PLACE	0	300
+c12	진단	기록 대조가 다른 제출 FORBIDDEN	0	300
+c12	진단	기록 대조가 다른 제출 LITERAL_DIRECTION	0	300
+c12	진단	기록 대조가 다른 제출 SOURCE	0	300
+c12	진단	그린 글 BRACE 제출	0	300
+c12	진단	그린 글 UNIT_NO_VALUE 제출	0	300
+c12	진단	그린 글 GARBLED 제출	0	300
+c12	진단	그린 글 QMARK 제출	0	300
+c12	진단	그린 글 REGISTER 제출	0	300
+c12	진단	그린 글 FORMAT 제출	0	300
+c12	진단	DIFF_HIDDEN 제출	0	300
+c12	진단	글 방향 자리 뒤 이다	0	337
+c12	진단	글 방향 자리 뒤 입니다	0	337
+c12	진단	글 방향 자리 뒤 이고	0	337
+c12	진단	글 방향 자리 뒤 이며	0	337
+c12	진단	글 방향 자리 뒤 편	2	337
+c12	진단	글 방향 자리 뒤 고	0	337
+c12	진단	글 방향 자리 뒤 문장부호·끝	335	337
+c12	진단	글 방향 자리 뒤 표에 없음	0	337
