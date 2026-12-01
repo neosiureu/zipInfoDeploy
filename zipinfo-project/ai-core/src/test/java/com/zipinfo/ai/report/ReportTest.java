@@ -219,8 +219,60 @@ class ReportTest {
     void textChecksSeeTheDrawnAnswer() {
         RunState st = ran();
         assertEquals(List.of("FORMAT"), codes(report("이 매물은 {다}만원만원이고 기준값 {가}보다 {나} {나.방향}."), st).subList(0, 1));
-        assertEquals(List.of("REGISTER"), codes(report("이 매물은 기준값 {가}보다 {나} 높다."), st).stream().filter(c -> !c.equals("DIFF_HIDDEN")).toList());
+        // 검사기 v3(순서 12): '보다' 뒤의 '높'은 방향 말이라 LITERAL_DIRECTION도 맨 뒤에 붙는다.
+        assertEquals(List.of("REGISTER", "LITERAL_DIRECTION"),
+                codes(report("이 매물은 기준값 {가}보다 {나} 높다."), st).stream().filter(c -> !c.equals("DIFF_HIDDEN")).toList());
         assertFalse(codes(report("이 매물은 {다}만원입니다. 기준값 {가}보다 {나} {나.방향}."), st).contains("FORMAT"));
+    }
+
+    // ---------------------------------------------------------------- 검사기 v3(순서 12)
+
+    @Test
+    void reportCodesComeLastWithTheirPrescriptions() {
+        RunState st = ran();
+        ObjectNode r = report("이 매물은 투자 대상이고 두 배 저렴합니다. 기준값 {가}보다 {나} {나.방향}.");
+        ((ObjectNode) r.get("value_claims").get(1)).put("source", "계산");
+        Report p = Report.parse(r);
+        List<Finding> f = Checker.check(p, st, data.validity(), Renderer.render(p, st));
+        List<String> c = f.stream().map(Finding::code).toList();
+        assertEquals(List.of("FORBIDDEN", "LITERAL_DIRECTION", "SOURCE"), c.subList(c.size() - 3, c.size()), "세 코드는 맨 뒤에, 이 차례로 붙는다");
+        assertEquals("NUMERAL", c.get(0), "v2 코드가 있으면 ④의 첫 처방은 그 코드다");
+        List<Finding> last = f.subList(f.size() - 3, f.size());
+        assertEquals(List.of("text", "text", "value_claims[1]"), last.stream().map(Finding::where).toList());
+        assertEquals("카드 K10의 쓰지 않는 말을 썼다: 투자. 그 말을 빼고 다시 쓴다", last.get(0).prescription());
+        assertEquals("방향을 글로 직접 썼다: 저렴. 그 말을 빼고, 방향은 차이 claim의 {이름.방향}으로만 쓴다", last.get(1).prescription());
+        assertEquals("source가 근거 꼴과 다르다. 근거 매물.가격의 source: 매물", last.get(2).prescription());
+        assertEquals(last, Checker.reportCodes(p), "check()는 reportCodes를 그대로 붙인다");
+    }
+
+    @Test
+    void reportCodesSeeTheContextAndTheHighLowWords() {
+        RunState st = ran();
+        ObjectNode r = report("기준값 {가}보다 {나} {나.방향}.");
+        ((ObjectNode) r.get("context_claims").get(0)).put("text", "값이 오를것 같습니다");
+        List<Finding> f = Checker.reportCodes(Report.parse(r));
+        assertEquals(List.of("context_claims[0] FORBIDDEN"), f.stream().map(x -> x.where() + " " + x.code()).toList());
+        assertEquals("카드 K10의 쓰지 않는 말을 썼다: 오를 것. 그 말을 빼고 다시 쓴다", f.get(0).prescription());
+        Report high = Report.parse(report("기준값 {가}보다 {나} 높습니다."));
+        assertEquals("방향을 글로 직접 썼다: 높습니다. 그 말을 빼고, 방향은 차이 claim의 {이름.방향}으로만 쓴다", Checker.reportCodes(high).get(0).prescription());
+        assertEquals(List.of(), Checker.reportCodes(Report.parse(report("기준값 {가}보다 높은 층입니다. {나} {나.방향}."))));
+        assertEquals(List.of(), codes(report("기준값 {가}보다 {나} {나.방향}."), st));
+    }
+
+    @Test
+    void sourceIsSeenOnClaimsTheValueLoopSkips() {
+        // check()의 값 고리는 근거 없는 claim(EVIDENCE_MISSING)과 0건 claim에서 continue한다. reportCodes는 고리 밖이라 둘 다 본다.
+        RunState st = ran();
+        ObjectNode missing = report("기준값 {가}보다 {나} {나.방향}.");
+        ((ObjectNode) missing.get("value_claims").get(1)).put("evidence", "매물.없는칸").put("source", "계산");
+        List<String> c = codes(missing, st);
+        assertEquals(List.of("EVIDENCE_MISSING", "SOURCE"), c);
+        ObjectNode zero = report("기준값 {가}보다 {나} {나.방향}. 거래는 {라}입니다.");
+        ((ArrayNode) zero.get("value_claims")).addObject().put("slot", "라").put("value", 0).put("unit", "건").put("source", "계산").put("evidence", "S1.표본수");
+        List<String> z = codes(zero, st);
+        assertEquals("ZERO_EVIDENCE", z.get(0));
+        assertEquals("SOURCE", z.get(z.size() - 1));
+        assertEquals(List.of("value_claims[2] SOURCE"), Checker.reportCodes(Report.parse(zero)).stream().map(x -> x.where() + " " + x.code()).toList());
     }
 
     @Test

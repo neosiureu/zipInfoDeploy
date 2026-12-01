@@ -21,6 +21,7 @@ python -X utf8 -B -m prep score harness/settings/<설정>.json
 python -X utf8 -B -m prep mistakes harness/settings/<설정>.json harness/frozen/mistakes_v0.json
 python -X utf8 -B -m prep judge-sample harness/settings/<설정>.json
 python -X utf8 -B -m prep judge-tally harness/settings/<설정>.json
+python -X utf8 -B -m prep recheck harness/settings/<설정>.json [--expect FORBIDDEN=수,LITERAL_DIRECTION=수,SOURCE=수]
 ```
 
 - 매물 파일(`--listings`)의 기본값은 `frozen/example_listings_v1.csv`다. 3단계에서 얼린 것이고, 5단계에 커밋한다.
@@ -122,15 +123,17 @@ python -X utf8 -B -m prep judge-tally harness/settings/<설정>.json
 - build와 answers를 먼저 돌려야 한다(해시를 대 본다).
 - 시험(`tests/test_questions.py`)은 지어낸 틀 문장과 매물로 본다.
 
-## score (순서 8a·8b·8c, 채점 v1은 순서 11b-1, 채점 v2는 순서 11b-2, 채점 v3은 순서 11d)
+## score (순서 8a·8b·8c, 채점 v1은 순서 11b-1, 채점 v2는 순서 11b-2, 채점 v3은 순서 11d, 검사기 v3·정한 차례는 순서 12)
 
 순서 8 설계 d판의 채점기(`score.py`), 8b 설계 2판의 지표(`metrics.py`), 8c 설계 2판의 통계(`stats.py`)다. 하네스가 한 단계를 다 돌고 판정(judge)까지 0으로 끝난 뒤에 친다.
 순서 11b-1(설계 4판 4.2)부터 채점 v1이다(채점 설정 `score_v1.json`, 글 검사 `numerals.py`). `score_v0.json`은 11a의 기록으로 남긴다(지금 코드는 v0 설정을 읽지 않는다).
 순서 11b-2(설계 b판 5.4)의 채점 v2는 11c(`pilot2`)부터다(채점 설정 `score_v2.json`, 그린 글 검사 `textcheck.py`).
 순서 11d의 채점 v3은 11d(`pilot3`)부터다(채점 설정 `score_v3.json`, 11d 단계는 비교만 다른 `score_v3_pilot3.json`, 글 검사 v2).
+순서 12: 본시험(`main`)은 비교와 정한 차례(`decision`)만 다른 `score_v3_main.json`으로 매긴다. 완전 정답 규칙은 v3 그대로다.
 
-- **기록의 검사기 판:** 하네스 설정의 version으로 고른다. v0(시운전 `pilot`)은 검사기 v0, v1(11c)은 검사기 v1, 그 밖(11d부터)은 검사기 v2다.
+- **기록의 검사기 판:** 하네스 설정의 version으로 고른다. v0(시운전 `pilot`)은 검사기 v0, v1(11c)은 검사기 v1, v2(11d)는 검사기 v2, 그 밖(순서 12부터, 본시험)은 검사기 v3다.
     - 검사기 v1 기록부터 자리표시자 이름이 한글 1~6자이고(v0은 1~3자), 제출 사건에 그린 글(`rendered`)과 5.3의 코드가 있다. 검사기 v2는 잠정 두 달 말을 받고 DIRECTION_PLACE를 낸다.
+    - 검사기 v3는 답 전체 코드 셋(FORBIDDEN·LITERAL_DIRECTION·SOURCE, `score.report_codes`)을 자바 `Checker.reportCodes`가 같은 뜻으로 내고 ④가 막는다. 채점은 기록의 셋을 버리고 제 셈을 쓰며, 기록 대조로 셋의 있고 없음을 댄다.
     - 채점 설정을 주지 않으면 검사기 v0 기록은 `score_v1.json`, 검사기 v1 기록은 `score_v2.json`, 검사기 v2 기록은 `score_v3.json`으로 매긴다. `--config`로 다른 설정을 준다(experiment 폴더에서 본 경로). 채점 v2·v3을 검사기 v0 기록에 걸면 2로 멈춘다.
 
 ```
@@ -183,10 +186,11 @@ python -X utf8 -B -m prep score harness/settings/pilot2_v1.json --config prep/sc
     - 칸이 빈 뽑기는 빼고 센다. 구간은 남은 B′개 값의 ⌈B′/40⌉번째와 B′ + 1 − 그 차례번째다(B′ = 10,000이면 250·9,751번째).
     - 칸: 전체, 층, 유형, ⑤ 나눔(본시험 단계만), AI 틀 뺌(틀 문장 파일이 있을 때). 결과: 완전 정답(주 (다)), 수사 모두 실패((가)), 수사 뺀((나)), 판정 없는 실행 뺀 결과(`unjudged`가 `fail`이고 판정을 완전 정답에 넣고 그런 실행이 있을 때). 소요시간 비교는 캐시를 모두 끈 단계에서만 낸다.
     - 모두 정수와 분수로 센다. 쓸 때만 반올림한다(HALF_UP, 동점은 0에서 먼 쪽). 본시험 크기(7,500실행, 뽑기 1만 번)에서 몇 초다.
-    - 사전 등록 글 초안은 `prereg_score_v0.md`다. [ ] 칸은 관문 3에서 채운다.
+    - 사전 등록 글 초안은 `prereg_score_v0.md`다. [ ] 칸은 관문 3에서 채운다(순서 12).
+    - **정한 차례(순서 12):** 채점 설정에 `decision`(first·noninferior·sensitivity의 판 짝과 delta_pp)이 있으면, 완전 정답·전체 칸으로 ① first의 아래 끝 > 0 → ② noninferior의 위 끝 < delta_pp %p와 sensitivity의 아래 끝 > 0을 차례로 읽은 판단을 report.md 2절 끝과 화면에 낸다. 보존 비와 완전 정답 한 건당 비용 비는 기술만 한다. stats.tsv는 바뀌지 않는다.
 - **채점 설정 `score_v1.json`(`score_v2.json`은 version과 같은 실수 표 자리 `harness/frozen/mistakes_v0.json`만 다르다. `score_v3.json`은 `score_v2.json`과 version만, `score_v3_pilot3.json`은 `score_v3.json`과 비교 목록만 다르다):** 판정 없는 SUBMITTED의 처리(`unjudged`: `stop`이 기본, `fail`은 완전 정답이 아님으로 셈), 완전 정답에 판정을 넣는지(`full_with_judge`, 처음은 true. prereg_judge 2.1을 못 넘으면 false), 방향 말 낱말, 같은 실수 표 자리(`mistakes`, 관문 3까지 null), ⓪ 의도 절 표 자리(`intent_clauses`), 판정 표본에서 뺄 옛 표본(`judge_sample_exclude`: {단계: [그 단계 폴더 아래 폴더 이름]}), 부트스트랩(`bootstrap`: 뽑기 수 10000, purpose `boot`), 비교 목록(`comparisons`: 주 가설 c09 − c02와 보조 일곱). 하네스 설정 파일에는 칸을 더할 수 없어 따로 둔다.
     - 비교 목록의 판 ID가 판 설정 파일에 없으면 2로 멈춘다. 판 설정 파일에는 있지만 그 단계에 없는 판이 든 비교는 "-"다. 그래서 11d 판(c11·c12, 판 설정 v1에만 있음)의 비교는 `score_v3_pilot3.json`에 따로 둔다(주 c11 − c02, 보조 c12 − c11·c12 − c02).
-    - 의도 절 표(`questions/intent_clauses_v0.json`)는 틀 문장 파일처럼 관문 3까지 git 밖이다. 표나 틀 문장 파일이 없으면 ⓪ 부당 거절만 "-"이고 한 줄을 찍는다.
+    - 의도 절 표(`questions/intent_clauses_v0.json`)는 틀 문장 파일처럼 관문 3(순서 12)에 커밋했다(그 전에는 git 밖). 표나 틀 문장 파일이 없으면 ⓪ 부당 거절만 "-"이고 한 줄을 찍는다.
     - 같은 실수 표의 단계가 매기는 단계와 같으면 재발은 "-"이고 한 줄을 찍는다(제 표로 저를 재지 않는다).
 - **채점 지문:** "이름  해시" 줄(code, score, answers, questions, k10, templates, 쓴 표 intent_clauses·mistakes, 검사기 v1·v2 기록이면 listings_input)을 이은 글의 SHA-256이다. code는 prep·picker의 `.py`(tests 빼고)를 하네스 `Fingerprint.tree`와 같은 꼴로 센 값이다. 줄 끝을 LF로 맞춰 세므로 Windows와 리눅스에서 같다.
 - **남기는 것:** `<files.out>/<stage>/score/`의 `runs.jsonl`(계획의 실행마다 한 줄), `summary.tsv`(판마다 한 줄, 채점 지문·판정 지문), `metrics.tsv`(판·갈래·이름·분자·분모), `stats.tsv`(갈래·이름·결과·칸·문항·값·하한·상한·값(분수)·빈 뽑기), `report.md`(사람이 읽는 표). runs 아래라 git 밖이다.
@@ -203,6 +207,20 @@ python -X utf8 -B -m prep score harness/settings/pilot2_v1.json --config prep/sc
     - 하네스가 쓰는 꼴이 바뀌면 `ScoreFixtureTest`가 걸린다. 그때는 `experiment/harness`에서 환경 변수 `SCORE_FIXTURE_OUT`에 `…/experiment/prep/tests/data/score_fx_v1`을 주고 그 시험을 다시 돌려 새로 짓는다.
     - 실행 하나 매기기는 같은 꼴의 사건을 지어 한 곳씩 바꿔 본다.
     - 실제 문항·정답 파일이 있으면 항목 수를 찍는다(`채점 항목 검사: …`). 의도 절 표는 하네스 시험 `IntentClausesCheckTest`가 ⓪이 나누는 절과 대 본다(표가 있을 때만).
+
+## recheck (순서 12, 실제 답 대조)
+
+검사기 v3(④)가 채점과 같은 뜻으로 세 코드를 내는지를 실제 답으로 본다. 커밋과 본시험의 멈춤 조건이다(어긋남 0).
+
+```
+zipinfo-project\backend\gradlew.bat --offline -q -p experiment\harness run --args="recheck settings/pilot3_v2.json"   (저장소 뿌리에서)
+python -X utf8 -B -m prep recheck harness/settings/pilot3_v2.json --expect FORBIDDEN=0,LITERAL_DIRECTION=2,SOURCE=1   (experiment 폴더에서)
+```
+
+- 하네스 `recheck`가 그 단계 기록의 모든 제출 사건(받아들인 것과 막힌 것)에 `Checker.reportCodes`를 걸어 기록 폴더의 `recheck/java.tsv`에 쓴다(실행 ID, 제출 차례, 세 코드의 1·0, 받아들임). 설정과 기록만 읽고, plan.txt와 기록은 고치지 않는다.
+- `prep recheck`가 같은 기록에 `score.report_codes`를 걸어 제출마다 댄다. 어긋난 제출은 실행 ID·차례만 찍는다. `--expect`는 받아들인 제출의 코드별 수다(채점 runs.jsonl의 답 전체 코드 수와 같아야 한다).
+- 끝 코드: 0 어긋남 없음, 3 어긋남이나 기대 수 다름, 2 설정·파일. 검사기 v0 기록(시운전)은 대지 않는다.
+- 같은 예문 묶음은 `tests/data/rules_v3.json`이다(기대 값은 파이썬이 그 글로 낸 값). 파이썬 `tests/test_recheck.py`와 자바 `RulesV3Test`가 같은 묶음을 본다.
 
 ## mistakes (순서 8b)
 

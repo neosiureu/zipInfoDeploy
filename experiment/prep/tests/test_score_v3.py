@@ -137,7 +137,7 @@ class TestFixtureV3(unittest.TestCase):
 
 class TestVersionsV3(unittest.TestCase):
     def test_checker_and_default_config(self):
-        self.assertEqual(("v2", "v2"), (score.checker_of("v2"), score.checker_of("v3")))
+        self.assertEqual("v2", score.checker_of("v2"))  # v3부터는 test_recheck(순서 12)
         self.assertEqual(score.CONFIG_V3, score.default_config("v2"))
         v2 = score.load_config(score.CONFIG_V2)
         v3 = score.load_config(score.CONFIG_V3)

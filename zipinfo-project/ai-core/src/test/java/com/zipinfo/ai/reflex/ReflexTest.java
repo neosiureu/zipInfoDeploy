@@ -374,6 +374,42 @@ class ReflexTest {
     }
 
     @Test
+    void gateRejectsTheReportCodesAndAcceptsTheFix() throws Exception {
+        // 검사기 v3(순서 12): 근거 C1.차이의 source가 계산이 아니면 SOURCE로 막고 그 처방을 돌려준다
+        try (FakeAnthropic api = new FakeAnthropic()) {
+            ObjectNode bad = report(4);
+            ((ObjectNode) bad.get("value_claims").get(0)).put("source", "국토부 실거래가");
+            api.then(tool("t1", "trade_stats", stats("41591", "202610", "202610")));
+            api.then(tool("t2", "compare_prices", compare()));
+            api.then(tool("t3", "submit_report", bad));
+            api.then(tool("t4", "submit_report", report(4)));
+            RunRecord rec = run(api, setup(Part.GATE));
+            assertEquals(RunRecord.Outcome.SUBMITTED, rec.outcome());
+            List<Map<String, Object>> tools = events(rec, "tool");
+            assertEquals("REJECTED", tools.get(2).get("error_code"));
+            assertTrue(((String) tools.get(2).get("result")).contains("value_claims[0]: source가 근거 꼴과 다르다. 근거 C1.차이의 source: 계산"));
+            assertEquals(List.of(List.of("value_claims[0] SOURCE"), List.of()), events(rec, "submit").stream().map(e -> e.get("findings")).toList());
+            assertEquals(List.of("SUBMIT ④ REJECT", "SUBMIT ④ PASS"), decisions(rec));
+        }
+    }
+
+    @Test
+    void anOldCodeStaysTheFirstPrescription() throws Exception {
+        // 세 코드는 findings 맨 뒤라, v2 코드가 함께 든 제출에서 ④의 첫 처방은 11d와 같다
+        try (FakeAnthropic api = new FakeAnthropic()) {
+            ObjectNode bad = report(5);
+            ((ObjectNode) bad.get("value_claims").get(0)).put("source", "매물");
+            api.then(tool("t1", "trade_stats", stats("41591", "202610", "202610")));
+            api.then(tool("t2", "compare_prices", compare()));
+            api.then(tool("t3", "submit_report", bad));
+            api.then(tool("t4", "submit_report", report(4)));
+            RunRecord rec = run(api, setup(Part.GATE));
+            assertEquals(List.of("stat_claims[0] SAMPLE", "value_claims[0] SOURCE"), events(rec, "submit").get(0).get("findings"));
+            assertTrue(((String) events(rec, "tool").get(2).get("result")).contains("stat_claims[0]: 표본 수는 근거 부르기의 것(4건)이어야 한다"));
+        }
+    }
+
+    @Test
     void withoutTheGateTheCheckerOnlyRecords() throws Exception {
         try (FakeAnthropic api = new FakeAnthropic()) {
             api.then(tool("t1", "trade_stats", stats("41591", "202610", "202610")));

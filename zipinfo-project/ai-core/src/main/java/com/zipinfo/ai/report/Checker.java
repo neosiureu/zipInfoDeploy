@@ -6,6 +6,7 @@ import com.zipinfo.ai.tools.Evidence;
 import com.zipinfo.ai.tools.RunState;
 import com.zipinfo.ai.tools.StatsCall;
 import com.zipinfo.ai.tools.ToolSpecs;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -14,14 +15,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
- * 대조 코드 v2(설계안 7.5, 순서 11b-2 설계 b판 5.3, 순서 11d). ④(막음)와 기록 전용 검사기(모든 판)가 같은 코드를 쓴다. 걸린 것을 모두 차례대로 낸다.
+ * 대조 코드 v3(설계안 7.5, 순서 11b-2 설계 b판 5.3, 순서 11d, 순서 12). ④(막음)와 기록 전용 검사기(모든 판)가 같은 코드를 쓴다. 걸린 것을 모두 차례대로 낸다.
  * ④는 첫째 것의 처방 한 줄만 돌려준다. 범위를 옳게 골랐는지, 꼭 있어야 할 claim이 있는지는 보지 않는다(채점의 몫).
  * <ul>
  * <li>claim과 원래 글(그리기 전 text)을 본다: SLOT_DUP·SLOT_RESERVED, 근거·값·기준·기간·표본·잠정, TEXT_FORM, NUMERAL(수사 v1),
  *     PERIOD_WORD(받지 않는 기간 말, periodOk), PLACEHOLDER, PLACEHOLDER_FORM, DIRECTION, DIRECTION_PLACE, DIFF_HIDDEN.</li>
  * <li>그린 글을 본다(KoText.check): BRACE, UNIT_NO_VALUE, GARBLED, QMARK, REGISTER, FORMAT. 로마자는 매물 칸과 질문 글의 것을 받는다.</li>
+ * <li>제출 하나만 본다(reportCodes, 검사기 v3): FORBIDDEN, LITERAL_DIRECTION, SOURCE. 맨 뒤에 붙인다.</li>
  * </ul>
  * v1에서 바뀐 것 둘(순서 11d). 어느 판인지는 하네스 설정 version이 정한다(v2 = 검사기 v2, experiment/prep score.checker_of).
  * <ul>
@@ -29,6 +32,8 @@ import java.util.regex.Pattern;
  *     "잠정"이 있고, 기간이 잠정 달(PROV_FROM~PROV_TO)에 걸친 통계 claim이 있으면 받는다.</li>
  * <li>DIRECTION_PLACE(새 코드): 방향 자리 바로 뒤 말이 갈래 표(afterKind)에 없다. 빈칸·탭 뒤의 문장부호는 끝으로 본다.</li>
  * </ul>
+ * v2에서 바뀐 것(순서 12, 검사기 v3 = 하네스 설정 version v3): 채점의 답 전체 코드 셋을 같은 뜻으로 내서 ④가 막는다(reportCodes).
+ * 셋은 채점(experiment/prep score.report_codes)이 먼저 정해 써 왔으므로, 여기서 그 셈을 그대로 따른다.
  */
 public final class Checker {
     static final Pattern PLACEHOLDER = KoText.PLACEHOLDER;
@@ -43,6 +48,21 @@ public final class Checker {
     static final List<String> AFTER_WORDS = List.of("입니다", "이다", "이고", "이며");
     static final String NOT_IN_TABLE = "표에 없음";
     private static final String SENTENCE_ENDS = ".!?\n";
+    /**
+     * 파이썬 공백 29자(str.isspace, re의 \s, str.split()이 모두 이 묶음이다). 검사기 v3의 세 코드(reportCodes)만 쓴다.
+     * 세 코드는 채점이 먼저 정해 써 왔고 옮기는 쪽이 원래 쪽을 따른다(11c·11d를 다시 매겨도 바이트가 같다). 쓰지 않는 말 사이에 NBSP를 끼워도 걸린다.
+     * v1·v2 코드는 그대로 자바 \s 6자(NumeralsV1·KoText)와 String.strip(Character.isWhitespace 25자, 근거 ID)를 쓴다. 둘을 섞지 않는다.
+     */
+    static final String PY_SPACE = "\t\n\u000B\f\r\u001C\u001D\u001E\u001F \u0085\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A"
+            + "\u2028\u2029\u202F\u205F\u3000";
+    /** 근거 ID 앞머리 꼴(score.py P_LISTING·P_S·P_CALC). lookingAt으로 앞머리만 맞춘다(S1.중앙값도 S1이다). */
+    static final Pattern ID_LISTING = Pattern.compile("매물\\.");
+    static final Pattern ID_STATS = Pattern.compile("S[1-9][0-9]*\\.");
+    static final Pattern ID_CALC = Pattern.compile("[CRA][1-9][0-9]*\\.");
+    /** 방향 말의 문장 가름(score.py SENTENCE_END)과 어디서나 세는 말(긴 말부터, score.direction과 같은 차례). */
+    static final Pattern SENTENCE_END = Pattern.compile("[.?!\n]");
+    static final Pattern DIRECTION_WORD = Pattern.compile(RuleWords.DIRECTION_WORDS.stream()
+            .sorted((a, b) -> Integer.compare(b.length(), a.length())).map(Pattern::quote).collect(Collectors.joining("|")));
 
     private Checker() {}
 
@@ -189,6 +209,130 @@ public final class Checker {
         Map<String, String> f = st.listing().fields();
         for (KoText.Hit h : KoText.check(rendered, KoText.latinWords(f.get("stockName"), f.get("stockAddress"), st.question()))) {
             out.add(new Finding("answer", h.code(), h.prescription()));
+        }
+        // 검사기 v3(순서 12): 고리 밖에서 늘 부르고 맨 뒤에 붙인다. 그래서 v2 코드가 함께 든 제출에서 ④의 첫 처방이 11d와 같다.
+        out.addAll(reportCodes(r));
+        return out;
+    }
+
+    /**
+     * 검사기 v3(순서 12): 제출 하나(Report)만 보고 채점의 답 전체 코드 셋(score.report_codes)을 같은 뜻으로 낸다. 정답·도구 결과는 보지 않는다.
+     * check()가 다른 코드 뒤에 붙이고, 하네스 recheck가 기록의 모든 제출에 건다. 코드마다 많아야 하나다.
+     * <ol>
+     * <li>원래 글을 NFC로 맞추고 자리표시자(KoText.PLACEHOLDER)를 빈칸 하나로 바꾼다(비운 글). context claim 글은 비우지 않는다.</li>
+     * <li>FORBIDDEN: 비운 글과 context claim 글을 squeeze(NFC 뒤 PY_SPACE를 모두 뺌)해, squeeze한 K10의 쓰지 않는 말을 찾는다.</li>
+     * <li>LITERAL_DIRECTION: 비운 글(squeeze하지 않음)에 방향 말이 있다(literal).</li>
+     * <li>SOURCE: value claim 차례로, 근거 ID를 NFC로 맞추고 strip한 앞머리 꼴로 바랄 source를 정해(매물. → 매물, S?. → 국토부 실거래가,
+     *     C?·R?·A?. → 계산) 다른 첫 claim 하나.</li>
+     * </ol>
+     */
+    public static List<Finding> reportCodes(Report r) {
+        List<Finding> out = new ArrayList<>();
+        String body = PLACEHOLDER.matcher(nfc(r.text())).replaceAll(" ");
+        List<String> look = new ArrayList<>();
+        List<String> where = new ArrayList<>();
+        look.add(squeeze(body));
+        where.add("text");
+        for (int i = 0; i < r.contexts().size(); i++) {
+            look.add(squeeze(r.contexts().get(i).text()));
+            where.add("context_claims[" + i + "]");
+        }
+        forbidden:
+        for (int i = 0; i < look.size(); i++) {
+            for (String w : RuleWords.FORBIDDEN) {
+                if (look.get(i).contains(squeeze(w))) {
+                    out.add(new Finding(where.get(i), "FORBIDDEN", "카드 K10의 쓰지 않는 말을 썼다: " + w + ". 그 말을 빼고 다시 쓴다"));
+                    break forbidden;
+                }
+            }
+        }
+        String word = literal(body);
+        if (word != null) {
+            out.add(new Finding("text", "LITERAL_DIRECTION", "방향을 글로 직접 썼다: " + word + ". 그 말을 빼고, 방향은 차이 claim의 {이름.방향}으로만 쓴다"));
+        }
+        for (int i = 0; i < r.values().size(); i++) {
+            Report.ValueClaim c = r.values().get(i);
+            String e = nfc(c.evidence()).strip();
+            String want = ID_LISTING.matcher(e).lookingAt() ? "매물" : ID_STATS.matcher(e).lookingAt() ? "국토부 실거래가"
+                    : ID_CALC.matcher(e).lookingAt() ? "계산" : null;
+            if (want != null && !want.equals(c.source())) {
+                out.add(new Finding("value_claims[" + i + "]", "SOURCE", "source가 근거 꼴과 다르다. 근거 " + e + "의 source: " + want));
+                break;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 방향 말(score.direction과 같은 셈). text는 비운 글이다. 걸린 말(어디서나 세는 말이면 그 말, 높·낮이면 그 어절)을, 없으면 null을 돌려준다.
+     * 어디서나 세는 말은 긴 말부터 맞춘다. 높·낮은 문장(SENTENCE_END로 가른 조각)마다 PY_SPACE로 어절을 가르고, 세 조건을 모두 채울 때만 센다.
+     */
+    static String literal(String text) {
+        Matcher m = DIRECTION_WORD.matcher(text);
+        if (m.find()) {
+            return m.group();
+        }
+        for (String sent : SENTENCE_END.split(text, -1)) {
+            List<String> toks = pySplit(sent);
+            List<Integer> spans = new ArrayList<>();
+            int pos = 0;
+            for (String t : toks) {
+                int at = sent.indexOf(t, pos);
+                spans.add(at);
+                pos = at + t.length();
+            }
+            for (int i = 0; i < toks.size(); i++) {
+                String t = toks.get(i);
+                for (int k = 0; k < t.length(); k++) {
+                    if (!RuleWords.HIGH_LOW_CHARS.contains(String.valueOf(t.charAt(k)))) {
+                        continue;
+                    }
+                    String before = sent.substring(0, spans.get(i) + k);
+                    String window = String.join(" ", toks.subList(Math.max(0, i - RuleWords.WINDOW), i + 1));
+                    boolean marker = RuleWords.MARKERS.stream().anyMatch(before::contains);
+                    boolean excepted = RuleWords.EXCEPT.stream().anyMatch(window::contains);
+                    boolean floor = !RuleWords.NEXT_NOT.isEmpty() && i + 1 < toks.size() && toks.get(i + 1).startsWith(RuleWords.NEXT_NOT);
+                    if (marker && !excepted && !floor) {
+                        return t;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    static String nfc(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFC);
+    }
+
+    /** score.squeeze: NFC로 맞추고 PY_SPACE를 모두 뺀다. */
+    static String squeeze(String s) {
+        String n = nfc(s);
+        StringBuilder b = new StringBuilder(n.length());
+        for (int i = 0; i < n.length(); i++) {
+            if (PY_SPACE.indexOf(n.charAt(i)) < 0) {
+                b.append(n.charAt(i));
+            }
+        }
+        return b.toString();
+    }
+
+    /** 파이썬 str.split(): PY_SPACE로 가르고 빈 토막은 버린다. */
+    static List<String> pySplit(String s) {
+        List<String> out = new ArrayList<>();
+        int i = 0;
+        while (i < s.length()) {
+            while (i < s.length() && PY_SPACE.indexOf(s.charAt(i)) >= 0) {
+                i++;
+            }
+            int j = i;
+            while (j < s.length() && PY_SPACE.indexOf(s.charAt(j)) < 0) {
+                j++;
+            }
+            if (j > i) {
+                out.add(s.substring(i, j));
+            }
+            i = j;
         }
         return out;
     }

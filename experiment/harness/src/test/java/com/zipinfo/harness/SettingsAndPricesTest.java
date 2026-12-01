@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
  * 11b-1: 판정 v1 설정(pilot_v0_judge_v1.json)은 pilot_v0.json에서 judge.instructions만 다르다.
  * 11b-2: 11c 설정(pilot2_v1.json)은 판정 v1 설정에서 version·stage·카드·⓪ 목록·기억·회차·동시 수·상한만 다르다.
  * 11d: 11d 설정(pilot3_v2.json)은 11c 설정에서 version·stage·판 설정 파일·고른 판과 회차·상한만 다르다.
+ * 순서 12: 본시험 설정(main_v3.json)은 11d 설정에서 version·stage·나눔·고른 판·상한만 다르다.
  */
 class SettingsAndPricesTest {
     static void bad(Consumer<ObjectNode> edit) {
@@ -104,6 +105,24 @@ class SettingsAndPricesTest {
         ((ObjectNode) a.get("files")).remove("variants");
         ((ObjectNode) b.get("files")).remove("variants");
         assertEquals(a, b, "그 밖의 칸(카드 v1·⓪ 목록 v1·얼린 기억·모델·턴 상한·캐시·재시도·동시 수·단가표·판정 v1)은 11c 설정과 같다");
+    }
+
+    @Test
+    void theMainSettingsDifferOnlyWhereTheDesignSays() throws Exception {
+        // 순서 12(관문 3): 검사기 v3 기록(version v3), 본시험 문항, 판 넷(c02·c11·c12와 보조 c09)을 두 번, 상한 $28
+        ObjectNode a = (ObjectNode) Fixture.M.readTree(Files.readString(Fixture.EXP.resolve("harness/settings/pilot3_v2.json"), StandardCharsets.UTF_8));
+        ObjectNode b = (ObjectNode) Fixture.M.readTree(Files.readString(Fixture.EXP.resolve("harness/settings/main_v3.json"), StandardCharsets.UTF_8));
+        RunSettings s = RunSettings.load(Fixture.EXP.resolve("harness/settings/main_v3.json"));
+        assertEquals(List.of("v3", "main", "본시험", "variants/variants_v1.json"), List.of(s.version(), s.stage(), s.split(), s.files().variants()));
+        assertEquals(List.of("c02", "c11", "c12", "c09"), s.select().variants());
+        assertEquals(List.of(), s.select().questions());
+        assertEquals(List.of(1, 2), s.select().reps());
+        assertEquals(0, new BigDecimal("28").compareTo(s.costCapUsd()));
+        for (String k : List.of("version", "stage", "split", "select", "cost_cap_usd")) {
+            a.remove(k);
+            b.remove(k);
+        }
+        assertEquals(a, b, "그 밖의 칸(판 설정 v1·카드 v1·⓪ 목록 v1·얼린 기억·모델·턴 상한·캐시·재시도·동시 수·단가표·판정 v1)은 11d 설정과 같다");
     }
 
     static ObjectNode judge(ObjectNode n) {

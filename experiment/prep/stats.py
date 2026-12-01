@@ -11,6 +11,9 @@
 - 글은 쓰지 않는다. 판 ID·이름, 칸 이름, 수, 해시만 쓴다.
 - 11b-1(설계 4판 4.2): 결과는 완전 정답(주 (다)), 수사 모두 실패((가)), 수사 뺀((나)), 판정 없는 실행 뺀(주 정의), 소요시간이다.
   판정을 완전 정답에서 뺐으면(full_with_judge false) 판정 없는 실행 뺀 결과는 내지 않는다.
+- 순서 12(관문 3, prereg_score 8절): 채점 설정에 decision이 있으면 정한 차례로 읽은 판단을 report.md 2절 끝과 화면에 낸다(stats.tsv는 그대로).
+  ① first(주 비교)의 아래 끝 > 0 → ② noninferior의 위 끝 < δ(delta_pp %p)이고 sensitivity의 아래 끝 > 0. 완전 정답·전체 칸만 본다.
+  보존 비 (first)/(sensitivity)와 완전 정답 한 건당 비용 비(noninferior의 앞 판 / 뒤 판)는 기술만 한다.
 """
 import math
 import sys
@@ -106,7 +109,8 @@ def gather(ctx, rows):
             "strata": [(L, xs) for L, xs in strata if xs], "cells": cells, "runs": runs,
             "timed": c.get("system") is False and c.get("conversation") is False,
             "unjudged": cfg["unjudged"] == "fail" and cfg["full_with_judge"] and any(x[4] for x in runs),
-            "comparisons": [("주", *cp["main"])] + [("보조", *p) for p in cp["aux"]], "B": bs["draws"], "purpose": bs["purpose"]}
+            "comparisons": [("주", *cp["main"])] + [("보조", *p) for p in cp["aux"]], "B": bs["draws"], "purpose": bs["purpose"],
+            "decision": cfg.get("decision")}
 
 
 # ---------------------------------------------------------------- 뽑기와 셈
@@ -299,6 +303,62 @@ def ratio(nd, per=100):
     return f"{DASH if b == 0 else fmt(a * per / b, 1)} ({nd[0]}/{nd[1]})"
 
 
+def topic(vid):
+    """판 ID(c와 두 자리 수) 뒤의 은·는: 끝 숫자의 읽기(공·일·이·삼·사·오·육·칠·팔·구)에 받침이 있으면 은."""
+    return vid + ("은" if vid[-1:] in "013678" else "는")
+
+
+def decide(D, res):
+    """정한 차례(prereg_score 8절): 완전 정답·전체 칸의 비교 셋과 단계마다 넘었는지. 구간을 낼 수 없는 비교가 있으면 판단도 None."""
+    dc = D["decision"]
+    get = lambda p: res.get(("비교", f"{p[0]}-{p[1]}", "완전 정답", "전체"))
+    x1, x2, x3 = get(dc["first"]), get(dc["noninferior"]), get(dc["sensitivity"])
+    if any(x is None or None in x[1:4] for x in (x1, x2, x3)):
+        return x1, x2, x3, None
+    delta = Fraction(dc["delta_pp"], 100)
+    return x1, x2, x3, (x1[2] > 0, x2[3] < delta, x3[2] > 0)
+
+
+def decision_lines(D, res, mm, vinfo):
+    """report.md에 넣을 줄과 화면 한 줄."""
+    dc = D["decision"]
+    (x, b), (r, _), d = dc["first"], dc["noninferior"], dc["delta_pp"]
+    x1, x2, x3, ok = decide(D, res)
+    mark = lambda i: DASH if ok is None else ("넘음" if ok[i] else "못 넘음")
+    if ok is None:
+        verdict = "낼 수 없다(구간을 낼 수 없는 비교가 있다)"
+    elif not ok[0]:
+        verdict = f"①에서 멈춘다. {x} − {b}의 아래 끝이 0보다 크지 않아 ②는 읽지 않는다"
+    elif not ok[2]:
+        verdict = f"감도 조건에서 멈춘다. {r} − {b}의 아래 끝이 0보다 크지 않아 비열등을 말하지 않는다"
+    elif ok[1]:
+        verdict = f"비열등이다. {topic(x)} {r}보다 {d}%p 넘게 못하지 않다"
+    else:
+        verdict = f"{d}%p 안이라고 말할 수 없다. 기준 판({r})이 낫다는 뜻은 아니다"
+    name = lambda p: f"{p[0]}({vinfo[p[0]]['name']}) − {p[1]}({vinfo[p[1]]['name']})" if p[0] in vinfo and p[1] in vinfo else f"{p[0]} − {p[1]}"
+    rows = [["① ④의 몫", name(dc["first"]), ci(x1, pct), "아래 끝 > 0", mark(0)],
+            ["② 비열등", name(dc["noninferior"]), ci(x2, pct), f"위 끝 < {d}", mark(1)],
+            ["② 감도 조건", name(dc["sensitivity"]), ci(x3, pct), "아래 끝 > 0", mark(2)]]
+    keep = DASH
+    if x1 is not None and x3 is not None and x1[1] is not None and x3[1] is not None and x3[1] > 0:
+        keep = fmt(x1[1] / x3[1], 2)
+    per = lambda vid: mm.get((vid, "완전 정답 한 건당 캐시 있음($)"))
+    cost = DASH
+    pr, px = per(r), per(x)
+    if pr is not None and px is not None and DASH not in (*pr, *px) and int(pr[1]) and int(px[1]) and Decimal(px[0]) > 0:
+        cost = fmt(Fraction(Decimal(pr[0])) * int(px[1]) / (Fraction(Decimal(px[0])) * int(pr[1])), 1)
+    out = [f"### 정한 차례로 읽기 (관문 3, prereg_score 8절)", "",
+           f"완전 정답, 전체 칸이다. 앞 단계를 넘어야 다음 단계를 읽는다. 비열등의 허용 차이 δ는 {d}%p다.", ""]
+    out += table(("단계", "비교", "차이(%p) [95% 구간]", "기준", "넘었나"), rows) + [""]
+    out += [f"- 판단: {verdict}.",
+            f"- 보존 비 ({x} − {b})/({r} − {b}): {keep}(점 추정값, 기술만)",
+            f"- 완전 정답 한 건당 캐시 있음 비용 {r}/{x}: {cost}배(기술만)", ""]
+    bound = lambda v, i: DASH if v is None or v[i] is None else fmt(v[i] * 100, 1)
+    screen = (f"판단(정한 차례): ① {x} − {b} 아래 끝 {bound(x1, 2)} > 0 {mark(0)} · ② {r} − {x} 위 끝 {bound(x2, 3)} < {d} {mark(1)}, "
+              f"감도 {r} − {b} 아래 끝 {bound(x3, 2)} > 0 {mark(2)} → {verdict}")
+    return out, screen
+
+
 def report_text(ctx, D, res, tally, mlines):
     s, cfg = ctx["s"], ctx["cfg"]
     B = D["B"]
@@ -311,9 +371,10 @@ def report_text(ctx, D, res, tally, mlines):
     out = [f"# 채점 보고: 단계 {s['stage']} ({s['split']})", "",
            f"- 설정 판 {s['version']}, 완전 정답 {cfg['version']}(판정을 {'넣음' if cfg['full_with_judge'] else '뺌. 판정 답함은 보조로 1절 표에만 낸다'}). "
            f"채점 지문 {ctx['print'][:12]}, 판정 지문 {jp}",
-           "- 완전 정답은 주 정의 (다)다(" + ("같은 길이의 통계 claim이 있는 기간 말과 잠정 두 달 말을 받음, 방향 자리 뒤 말이 갈래 표에 없으면 실패"
+           "- 완전 정답은 주 정의 (다)다(" + ("같은 길이의 통계 claim이 있는 기간 말과 잠정 두 달 말을 받음"
                                            if cfg["version"] == "v3" else "같은 길이의 통계 claim이 있는 기간 말만 받음") + "). 비교 정의 둘은 (가) 수사 모두 실패(기간 말까지), "
-           "(나) 수사 뺀이다. 셋 다 수사 사전 v1로 세고 자리표시자 꼴을 본다.",
+           "(나) 수사 뺀이다. 셋 다 수사 사전 v1로 세고 자리표시자 꼴을 본다"
+           + (". 방향 자리 뒤 말이 갈래 표에 없으면(DIRECTION_PLACE) 셋 모두 실패다." if cfg["version"] == "v3" else "."),
            f"- 문항 파일 {ctx['qsha'][:12]}, 정답 파일 {ctx['asha'][:12]}(SHA-256 앞 12자)",
            f"- 판 {len(vinfo)}개, 문항 {len(D['questions'])}개, 회차 {D['R']}번({', '.join(map(str, s['reps']))}), 실행 {len(D['runs'])}개",
            f"- 부트스트랩: 층 안 매물 묶음. 매물 {len(D['listings'])}개(" + "·".join(f"{L} {len(xs)}" for L, xs in D["strata"])
@@ -348,6 +409,8 @@ def report_text(ctx, D, res, tally, mlines):
                 x = get("비교", name, o, cell)
                 rows.append([cell, DASH if x is None else str(x[0]), ci(x, pct), DASH if x is None else str(x[4])])
             out += table(("칸", "문항", "차이(%p) [95% 구간]", "빈 뽑기"), rows) + [""]
+    if D["decision"] is not None:
+        out += decision_lines(D, res, mm, vinfo)[0]
     # 3. 보조 비교
     out += ["## 3. 보조 비교 (전체 칸)", "", "여러 번 견준 보조 결과다.", ""]
     rows = []
@@ -423,4 +486,6 @@ def compute(ctx, rows, tally, mlines):
             f"판 {len(vids)}개·비교 {len(D['comparisons'])}개(주 1, 보조 {len(D['comparisons']) - 1}, 단계에 없는 판이 든 것 {gone}), "
             + ("빈 뽑기 " + ", ".join(f"{c} {k}번" for c, k in empty) if empty else "빈 뽑기 없음")
             + f", stats.tsv {n}줄과 report.md를 썼다")
+    if D["decision"] is not None:
+        line += "\n" + decision_lines(D, res, {(vid, name): (a, b) for vid, _, name, a, b in mlines}, {v["id"]: v for v in D["variants"]})[1]
     return text, report, line

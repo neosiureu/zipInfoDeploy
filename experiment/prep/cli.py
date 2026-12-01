@@ -20,7 +20,7 @@ from picker.clean import API_OF
 from picker.cli import DETAIL, HISTORY, LISTING_FIELDS, pick_all
 from picker.common import code_sorted, sha256_file
 
-from . import answers, judge_sample, juso_road, listings, questions, replay, score, validity
+from . import answers, judge_sample, juso_road, listings, questions, recheck, replay, score, validity
 
 # 들어가는 파일의 SHA-256(설계안 5.1: 547be6d의 값과 대조, 매물 파일은 3단계에서 얼린 것)
 PINS = {
@@ -388,6 +388,12 @@ def cmd_judge_tally(args):
     return judge_sample.tally(args.settings, listings=args.listings, pin=PINS["listings"])
 
 
+def cmd_recheck(args):
+    """순서 12 실제 답 대조: 하네스 recheck의 recheck/java.tsv를 같은 기록에 score.report_codes를 건 셈과 제출마다 댄다.
+    끝 코드 0 어긋남 없음(--expect를 주면 그 수도 같음), 3 어긋남, 2 설정·파일."""
+    return recheck.run(args.settings, config=args.config, expect=args.expect)
+
+
 def cmd_test(args):
     here = os.path.dirname(os.path.abspath(__file__))
     suite = unittest.defaultTestLoader.discover(os.path.join(here, "tests"), top_level_dir=os.path.dirname(here))
@@ -426,6 +432,10 @@ def build_parser():
         s = sub.add_parser(name)
         s.add_argument("settings", help="판정이 끝난 단계의 하네스 설정 파일(예: harness/settings/pilot_v0.json)")
         s.add_argument("--listings", default=LISTINGS)
+    s = sub.add_parser("recheck")
+    s.add_argument("settings", help="댈 단계의 하네스 설정 파일(예: harness/settings/pilot3_v2.json)")
+    s.add_argument("--config", default=None, help="방향 말을 읽을 채점 설정 파일(experiment 폴더에서 본 경로). 주지 않으면 prep/score_v3.json")
+    s.add_argument("--expect", default=None, help="받아들인 제출의 코드별 수(예: FORBIDDEN=0,LITERAL_DIRECTION=2,SOURCE=1)")
     sub.add_parser("test")
     return p
 
@@ -435,7 +445,7 @@ def main(argv=None):
     try:
         return {"build": cmd_build, "check": cmd_check, "freeze-juso": cmd_freeze_juso, "answers": cmd_answers,
                 "questions": cmd_questions, "score": cmd_score, "mistakes": cmd_mistakes, "judge-sample": cmd_judge_sample,
-                "judge-tally": cmd_judge_tally, "test": cmd_test}[args.cmd](args)
+                "judge-tally": cmd_judge_tally, "recheck": cmd_recheck, "test": cmd_test}[args.cmd](args)
     except questions.BadTemplates as e:
         print("멈춤: 틀 문장 파일이 검사에 걸렸다. 아무것도 쓰지 않았다", file=sys.stderr)
         for p in e.problems:

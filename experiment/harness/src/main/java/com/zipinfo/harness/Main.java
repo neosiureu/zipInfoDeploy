@@ -28,6 +28,8 @@ import java.util.stream.Collectors;
  *     ANTHROPIC_API_KEY를 쓴다. 끊겨도 다시 치면 잇는다(낸 배치를 다시 내지 않는다).</li>
  * <li>intent-audit: ⓪ 감사와 ⓪ 목록 v1 뽑기(순서 11b-1, IntentAudit). 요청을 보내지 않는다. 쓸 목록 파일은 experiment 폴더에서 본 경로이고,
  *     이미 있으면 쓰지 않는다. 받는 검사에 걸리면 쓰지 않고 3으로 끝난다.</li>
+ * <li>recheck: 실제 답 대조의 하네스 쪽(순서 12, Recheck). 그 단계 기록의 모든 제출에 검사기 v3의 세 코드를 걸어 기록 폴더의 recheck/java.tsv에 쓴다.
+ *     설정과 기록만 읽는다(다른 입력 파일을 읽지 않고, plan.txt와 기록을 고치지 않는다). 파이썬 prep recheck가 댄다.</li>
  * </ul>
  * 끝 코드: 0 다 됨, 3 멈춤(run·judge의 멈춤과 나중에 이어서 모두, intent-audit의 받는 검사), 2 쓰는 법·설정·파일 읽기 오류.
  * 기록 폴더는 experiment/(files.out)/(stage)다. 찍는 글은 UTF-8이다.
@@ -44,11 +46,12 @@ public final class Main {
     static String usage() {
         return "쓰는 법: plan|run|summary|judge <설정 파일>  (예: plan settings/pilot_v0.json)\n"
                 + "        memory <설정 파일> <채울 판> <얼릴 파일>  (예: memory settings/pilot_v0.json c09 harness/frozen/memory_v0.json, 얼릴 파일은 experiment 폴더에서 본 경로)\n"
-                + "        intent-audit <설정 파일> <쓸 ⓪ 목록 파일>  (예: intent-audit settings/pilot_v0.json intents/intent_lists_v1.json, experiment 폴더에서 본 경로)";
+                + "        intent-audit <설정 파일> <쓸 ⓪ 목록 파일>  (예: intent-audit settings/pilot_v0.json intents/intent_lists_v1.json, experiment 폴더에서 본 경로)\n"
+                + "        recheck <설정 파일>  (예: recheck settings/pilot3_v2.json, 그 단계 기록에 검사기 v3의 세 코드를 건다)";
     }
 
     static int run(String[] args, PrintStream out, Path experiment, String apiKey) throws Exception {
-        boolean known = args.length == 2 && List.of("plan", "run", "summary", "judge").contains(args[0]) || args.length == 4 && args[0].equals("memory")
+        boolean known = args.length == 2 && List.of("plan", "run", "summary", "judge", "recheck").contains(args[0]) || args.length == 4 && args[0].equals("memory")
                 || args.length == 3 && args[0].equals("intent-audit");
         if (!known) {
             out.println(usage());
@@ -64,8 +67,11 @@ public final class Main {
 
     private static int command(String[] args, PrintStream out, Path experiment, String apiKey) throws Exception {
         RunSettings s = RunSettings.load(Path.of(args[1]));
-        Inputs in = Inputs.load(experiment, s);
         Path dir = experiment.resolve(s.files().out()).resolve(s.stage());
+        if (args[0].equals("recheck")) {
+            return Recheck.run(dir, out);
+        }
+        Inputs in = Inputs.load(experiment, s);
         Runner.Clients clients = (ms, cache, timeout) -> new AnthropicModelClient(apiKey, null, ms, timeout, cache);
         switch (args[0]) {
             case "plan" -> {

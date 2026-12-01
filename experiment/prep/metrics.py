@@ -611,10 +611,11 @@ def metrics_rows(ctx, rows, extra, aggs):
             line("진단", "글 수사 v0이 기록 findings의 NUMERAL과 다른 제출", sum(tc["v0"] != tc["v0_record"] for tc in tcs), len(tcs))
         else:
             # 11b-2: 검사기 v1 기록. 기록 findings와 글에서 다시 센 것의 대조(0이어야 한다)와 그린 글 코드(5.3)의 제출 수
-            # 11d: 검사기 v2 기록이면 DIRECTION_PLACE도 댄다(기록의 검사기 판으로 센다)
+            # 11d: 검사기 v2 기록이면 DIRECTION_PLACE도 댄다(기록의 검사기 판으로 센다). 순서 12: 검사기 v3 기록이면 답 전체 코드 셋도 댄다
             ck = env["cfg"]["checker"]
             line("진단", f"기록 대조(검사기 {ck})가 다른 제출", sum(bool(tc["record_diff"]) for tc in v1), len(v1))
-            for k in ("NUMERAL", "PERIOD_WORD", "PLACEHOLDER_FORM", "TEXT") + (("DIRECTION_PLACE",) if ck == "v2" else ()):
+            for k in ("NUMERAL", "PERIOD_WORD", "PLACEHOLDER_FORM", "TEXT") + (("DIRECTION_PLACE",) if ck in ("v2", "v3") else ()) \
+                    + (S.REPORT_CODES if ck == "v3" else ()):
                 line("진단", f"기록 대조가 다른 제출 {k}", sum(k in tc["record_diff"] for tc in v1), len(v1))
             for code in S.TEXT_CODES:
                 line("진단", f"그린 글 {code} 제출", sum(code in tc["text_codes"] for tc in v1), len(v1))

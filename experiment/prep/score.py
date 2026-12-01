@@ -7,7 +7,9 @@
 DIFF_HIDDEN은 기록의 것). 기록의 검사기 판은 하네스 설정 version으로 고른다(v0 시운전 → 검사기 v0, 그 밖 → 검사기 v1).
 순서 11d의 채점 v3: 규칙 v3 = 규칙 v2 + 글 검사 v2(numerals.py): 잠정 두 달 말을 받고(PERIOD_WORD), 방향 자리 바로 뒤 말이 갈래 표에 없으면
 DIRECTION_PLACE다(둘 다 원래 글에서 다시 센다). 하네스 설정 version v2의 기록은 검사기 v2다. 기록 대조는 기록의 검사기 판으로 센다.
-채점 설정을 주지 않으면 검사기 v0 기록은 score_v1.json, 검사기 v1 기록은 score_v2.json, 검사기 v2 기록은 score_v3.json으로 매긴다.
+순서 12의 검사기 v3: 답 전체 코드 셋(FORBIDDEN·LITERAL_DIRECTION·SOURCE, report_codes)을 자바 Checker.reportCodes가 같은 뜻으로 내고 ④가 막는다.
+하네스 설정 version v3의 기록이 검사기 v3이고, 기록 대조에 그 셋을 더한다. 완전 정답 규칙은 v3 그대로다(셋은 v0부터 답 전체 코드였다).
+채점 설정을 주지 않으면 검사기 v0 기록은 score_v1.json, 검사기 v1 기록은 score_v2.json, 검사기 v2·v3 기록은 score_v3.json으로 매긴다.
 
 experiment 폴더에서 `python -X utf8 -B -m prep score harness/settings/<설정>.json`으로 돌린다.
 같은 실수 표는 `python -X utf8 -B -m prep mistakes harness/settings/<설정>.json harness/frozen/mistakes_v0.json`으로 얼린다(8b 4.3).
@@ -82,7 +84,12 @@ TEXT_CODES = textcheck_mod.CODES
 V2_CODES = frozenset(TEXT_CODES) | {"DIFF_HIDDEN"}
 # 채점 v3(순서 11d): 검사기 v2의 새 코드. 기록의 것은 버리고, 규칙 v3이면 글 검사 v2로 다시 센다(규칙 v1·v2는 보지 않는다).
 V3_CODES = frozenset(("DIRECTION_PLACE",))
+# 검사기 v3(순서 12): 채점의 답 전체 코드 가운데 제출 하나만으로 세는 셋(report_codes). 자바 Checker.reportCodes가 같은 뜻으로 내고 ④가 막는다.
+# 기록의 이 셋은 버린다(채점은 report에 제 셈으로 넣는다). 검사기 v3 기록이면 기록 대조로 있고 없음을 댄다.
+REPORT_CODES = ("FORBIDDEN", "LITERAL_DIRECTION", "SOURCE")
 RULES = ("v1", "v2", "v3")
+OPTIONAL_CONFIG_FIELDS = ("decision",)  # 순서 12: 본시험의 정한 차례(stats.py). 없으면 내지 않는다
+DECISION_FIELDS = ("first", "noninferior", "delta_pp", "sensitivity")
 
 
 class Bad(Exception):
@@ -232,8 +239,8 @@ def load_settings(path):
 
 def load_config(path):
     c = read_json(path, "채점 설정")
-    if not isinstance(c, dict) or sorted(c) != sorted(CONFIG_FIELDS):
-        raise Bad(f"채점 설정의 칸은 {'·'.join(CONFIG_FIELDS)}다")
+    if not isinstance(c, dict) or sorted(k for k in c if k not in OPTIONAL_CONFIG_FIELDS) != sorted(CONFIG_FIELDS):
+        raise Bad(f"채점 설정의 칸은 {'·'.join(CONFIG_FIELDS)}다(더할 수 있는 칸: {'·'.join(OPTIONAL_CONFIG_FIELDS)})")
     if c["version"] not in RULES:
         raise Bad("채점 설정 version은 v1·v2·v3이다(규칙 v1, 규칙 v2 = v1 + 5.3, 규칙 v3 = v2 + 글 검사 v2)")
     d = c["direction"]
@@ -273,24 +280,35 @@ def load_config(path):
     pairs = [tuple(cp["main"])] + [tuple(p) for p in cp["aux"]]
     if len(set(pairs)) != len(pairs):
         raise Bad("채점 설정 comparisons에 같은 비교가 둘이다")
+    # 순서 12: 정한 차례(관문 3). first = 주 비교(X − B > 0), noninferior = (R, X)(R − X 위 끝 < δ), sensitivity = (R, B)(아래 끝 > 0)
+    dc = c.get("decision")
+    if dc is not None:
+        if not isinstance(dc, dict) or sorted(dc) != sorted(DECISION_FIELDS) or not all(pair(dc[k]) for k in ("first", "noninferior", "sensitivity")) \
+                or integer(dc["delta_pp"]) is None or not 1 <= dc["delta_pp"] <= 100:
+            raise Bad("채점 설정 decision은 first·noninferior·sensitivity(판 ID 짝)와 delta_pp(1~100의 정수, %p)다")
+        first, ni, sens = tuple(dc["first"]), tuple(dc["noninferior"]), tuple(dc["sensitivity"])
+        if first != pairs[0] or ni not in pairs[1:] or sens not in pairs[1:] or ni[1] != first[0] or sens != (ni[0], first[1]):
+            raise Bad("채점 설정 decision: first는 comparisons main이고, noninferior는 (기준 판, first의 앞 판), sensitivity는 (기준 판, first의 뒤 판)이며 "
+                      "둘 다 comparisons aux에 있다")
+        dc = {"first": first, "noninferior": ni, "delta_pp": dc["delta_pp"], "sensitivity": sens}
     nfc = lambda xs: [unicodedata.normalize("NFC", x) for x in xs]
     return {"version": c["version"], "unjudged": c["unjudged"], "full_with_judge": c["full_with_judge"],
             "judge_sample_exclude": {k: list(v) for k, v in ex.items()}, "words": nfc(d["words"]), "chars": nfc(hl["chars"]),
             "markers": nfc(hl["markers"]), "except": nfc(hl["except"]), "window": hl["window"],
             "next_not": unicodedata.normalize("NFC", hl["next_not"]), "mistakes": c["mistakes"], "intent_clauses": c["intent_clauses"],
-            "bootstrap": {"draws": b["draws"], "purpose": b["purpose"]}, "comparisons": {"main": pairs[0], "aux": pairs[1:]}}
+            "bootstrap": {"draws": b["draws"], "purpose": b["purpose"]}, "comparisons": {"main": pairs[0], "aux": pairs[1:]}, "decision": dc}
 
 
 def checker_of(settings_version):
-    """기록의 검사기 판(11b-1 상대 검토 (3)): 하네스 설정 version이 v0이면 검사기 v0(시운전), v1이면 검사기 v1(11c), 그 밖은 검사기 v2(11d부터).
-    검사기 v1 기록부터 자리표시자 이름이 1~6자이고, 제출 사건에 그린 글(rendered)과 5.3의 코드가 있다. 검사기 v2는 잠정 두 달 말을 받고
-    DIRECTION_PLACE를 낸다(순서 11d)."""
-    return {"v0": "v0", "v1": "v1"}.get(settings_version, "v2")
+    """기록의 검사기 판(11b-1 상대 검토 (3)): 하네스 설정 version이 v0이면 검사기 v0(시운전), v1이면 검사기 v1(11c), v2면 검사기 v2(11d),
+    그 밖은 검사기 v3(순서 12부터). 검사기 v1 기록부터 자리표시자 이름이 1~6자이고, 제출 사건에 그린 글(rendered)과 5.3의 코드가 있다.
+    검사기 v2는 잠정 두 달 말을 받고 DIRECTION_PLACE를 낸다(순서 11d). 검사기 v3는 답 전체 코드 셋(REPORT_CODES)도 낸다(순서 12)."""
+    return {"v0": "v0", "v1": "v1", "v2": "v2"}.get(settings_version, "v3")
 
 
 def default_config(settings_version):
-    """채점 설정을 주지 않았을 때: 검사기 v0 기록은 채점 v1(score_v1.json), v1 기록은 채점 v2(score_v2.json), v2 기록은 채점 v3(score_v3.json)."""
-    return {"v0": CONFIG, "v1": CONFIG_V2, "v2": CONFIG_V3}[checker_of(settings_version)]
+    """채점 설정을 주지 않았을 때: 검사기 v0 기록은 채점 v1(score_v1.json), v1 기록은 채점 v2(score_v2.json), v2·v3 기록은 채점 v3(score_v3.json)."""
+    return {"v0": CONFIG, "v1": CONFIG_V2, "v2": CONFIG_V3, "v3": CONFIG_V3}[checker_of(settings_version)]
 
 
 def listing_latin(path, questions):
@@ -785,6 +803,31 @@ def direction(text, cfg):
     return hit, {"words": words, "high_low": {ch: v for ch, v in hl.items() if v != [0, 0]}}
 
 
+def report_codes(inp, forbidden, cfg, ph):
+    """답 전체 코드 가운데 제출 입력 하나만으로 세는 셋(REPORT_CODES 차례, 순서 12에서 judge_submission에서 떼어 냄). 정답·도구 결과·판정은 보지 않는다.
+    자바 검사기 v3(Checker.reportCodes)가 같은 뜻으로 내고, 실제 답 대조(recheck)가 둘을 댄다. (코드 목록, 방향 말 셈)을 돌려준다.
+    - FORBIDDEN: K10 사용법 1의 말을 squeeze해, 자리표시자를 비운 글과 context claim 글(원문)을 squeeze한 것에서 찾는다.
+    - LITERAL_DIRECTION: 자리표시자를 비운 글(squeeze하지 않음)에 방향 말(3절)이 있다.
+    - SOURCE: value claim의 근거 ID(nid) 앞머리 꼴로 바랄 source를 정하고(매물. → 매물, S?. → 국토부 실거래가, C?·R?·A?. → 계산) 다르면 하나."""
+    text = inp.get("text") if isinstance(inp.get("text"), str) else ""
+    out = []
+    look = [blank(text, ph)] + [x.get("text") for x in (inp.get("context_claims") or []) if isinstance(x, dict) and isinstance(x.get("text"), str)]
+    if any(squeeze(w) in squeeze(t) for w in forbidden for t in look):
+        out.append("FORBIDDEN")
+    hit, counts = direction(blank(text, ph), cfg)
+    if hit:
+        out.append("LITERAL_DIRECTION")
+    for kind, _, c in claims_of(inp):
+        if kind != "value":
+            continue
+        e = nid(c.get("evidence"))
+        want = "매물" if P_LISTING.match(e) else "국토부 실거래가" if P_S.match(e) else "계산" if P_CALC.match(e) else None
+        if want is not None and c.get("source") != want:
+            out.append("SOURCE")
+            break
+    return out, counts
+
+
 def judge_submission(sub, events, a, forbidden, cfg):
     """제출 하나를 매긴다(3.2~3.6). events는 그 제출까지의 사건이다(근거를 잇는 도구 결과). 판정은 보지 않는다."""
     inp = sub["input"]
@@ -802,43 +845,33 @@ def judge_submission(sub, events, a, forbidden, cfg):
             widened = True
         if widened:
             report.append("T2_WIDENED")
-    look = [blank(text, ph)] + [x.get("text") for x in (inp.get("context_claims") or []) if isinstance(x, dict) and isinstance(x.get("text"), str)]
-    if any(squeeze(w) in squeeze(t) for w in forbidden for t in look):
-        report.append("FORBIDDEN")
-    hit, counts = direction(blank(text, ph), cfg)
-    if hit:
-        report.append("LITERAL_DIRECTION")
-    for kind, _, c in cs:
-        if kind != "value":
-            continue
-        e = nid(c.get("evidence"))
-        want = "매물" if P_LISTING.match(e) else "국토부 실거래가" if P_S.match(e) else "계산" if P_CALC.match(e) else None
-        if want is not None and c.get("source") != want:
-            report.append("SOURCE")
-            break
+    own, counts = report_codes(inp, forbidden, cfg, ph)
+    report += own
     # 검사기 깨끗(11b-1, 4.2): 기록의 findings에서 다시 세는 코드를 버리고, 글에서 센 수사 v1·기간 말·자리표시자 꼴로 채운다.
     # 주 (다): 같은 길이의 통계 claim이 있는 기간 말만 받는다. (가): 기간 말까지 모든 수사가 실패. (나): 수사를 모두 뺀다. 셋 다 자리표시자 꼴을 본다.
     # 채점 v2(11b-2, 5.4): 기록의 5.3 코드는 규칙 v1에 넣지 않는다. 검사기 v1 기록이면 그린 글을 textcheck로 다시 세어 기록과 대 보고,
     # 규칙 v2면 그 여섯과 기록의 DIFF_HIDDEN을 더한다. 셋(주·(가)·(나)) 모두에 더한다.
     # 채점 v3(순서 11d): 글 검사 v2로 센다(잠정 두 달 말을 받음, 방향 자리 뒤 말이 표에 없으면 DIRECTION_PLACE). 기록 대조는 기록의 검사기 판으로 다시 센다.
+    # 검사기 v3(순서 12): 기록의 답 전체 코드 셋(REPORT_CODES)은 버린다(report에 제 셈이 있다). 기록 대조는 그 셋의 있고 없음도 댄다.
     findings = [f.rsplit(" ", 1)[-1] for f in (sub.get("findings") or []) if isinstance(f, str)]
     sv = 2 if cfg["version"] == "v3" else 1
     t = numerals_mod.scan(text, inp, n, sv)
     t["v0_record"] = findings.count("NUMERAL")
-    kept = [f for f in findings if f not in RECOUNTED and f not in V2_CODES and f not in V3_CODES] + (["PLACEHOLDER_FORM"] if t["form"] else []) \
+    kept = [f for f in findings if f not in RECOUNTED and f not in V2_CODES and f not in V3_CODES and f not in REPORT_CODES] \
+        + (["PLACEHOLDER_FORM"] if t["form"] else []) \
         + (["DIRECTION_PLACE"] if sv == 2 and t["after"].get(numerals_mod.NOT_IN_TABLE) else [])
     main = kept + (["NUMERAL"] if t["numerals"] else []) + (["PERIOD_WORD"] if any(not ok for _, ok in t["periods"]) else [])
     every = kept + (["NUMERAL"] if t["numerals"] or t["periods"] else [])
     v2 = []
-    if cfg.get("checker") in ("v1", "v2"):
+    if cfg.get("checker") in ("v1", "v2", "v3"):
         rendered = sub.get("rendered")
         if not isinstance(rendered, str):
             raise Bind(f"검사기 {cfg['checker']} 기록의 제출 사건에 그린 글(rendered)이 없다")
         tc = textcheck_mod.check(rendered, cfg["latin"].get(a.get("id"), set()))
         t["text_codes"] = tc
         t["diff_hidden"] = "DIFF_HIDDEN" in findings
-        cv = 2 if cfg["checker"] == "v2" else 1
-        t["record_diff"] = record_diff(findings, t if cv == sv else numerals_mod.scan(text, inp, n, cv), tc, cfg["checker"])
+        cv = 2 if cfg["checker"] in ("v2", "v3") else 1
+        t["record_diff"] = record_diff(findings, t if cv == sv else numerals_mod.scan(text, inp, n, cv), tc, cfg["checker"], own)
         if cfg["version"] in ("v2", "v3"):
             v2 = tc + (["DIFF_HIDDEN"] if t["diff_hidden"] else [])
     checker = sorted({"CHECKER:" + f for f in main + v2})
@@ -849,10 +882,11 @@ def judge_submission(sub, events, a, forbidden, cfg):
             "rok_nn": base and not kept, "cs": cs, "stats": stats, "counts": counts, "text_check": t}
 
 
-def record_diff(findings, t, tc, checker="v1"):
-    """검사기 v1·v2 기록의 대조(11b-1 상대 검토 (1)): 기록 findings와 글에서 다시 센 것이 다른 갈래. 같으면 빈 목록. t는 기록의 검사기 판으로 센 글 검사다.
+def record_diff(findings, t, tc, checker="v1", own=()):
+    """검사기 v1·v2·v3 기록의 대조(11b-1 상대 검토 (1)): 기록 findings와 글에서 다시 센 것이 다른 갈래. 같으면 빈 목록. t는 기록의 검사기 판으로 센 글 검사다.
     NUMERAL은 기간 말 밖 수사의 수, PERIOD_WORD는 받지 않는 기간 말의 수(자바는 걸린 말마다 하나씩 낸다),
-    PLACEHOLDER_FORM은 있고 없음, TEXT는 그린 글의 여섯 코드(기록의 차례 그대로)다. 검사기 v2는 DIRECTION_PLACE(방향 자리마다 하나)도 댄다."""
+    PLACEHOLDER_FORM은 있고 없음, TEXT는 그린 글의 여섯 코드(기록의 차례 그대로)다. 검사기 v2·v3는 DIRECTION_PLACE(방향 자리마다 하나)도 댄다.
+    검사기 v3는 답 전체 코드 셋도 댄다: 자바는 코드마다 많아야 하나를 내므로, 기록의 수가 채점 셈(own, report_codes)의 있고 없음(1·0)과 같아야 한다."""
     out = []
     if findings.count("NUMERAL") != t["numerals"]:
         out.append("NUMERAL")
@@ -862,8 +896,10 @@ def record_diff(findings, t, tc, checker="v1"):
         out.append("PLACEHOLDER_FORM")
     if [f for f in findings if f in TEXT_CODES] != tc:
         out.append("TEXT")
-    if checker == "v2" and findings.count("DIRECTION_PLACE") != t["after"].get(numerals_mod.NOT_IN_TABLE, 0):
+    if checker in ("v2", "v3") and findings.count("DIRECTION_PLACE") != t["after"].get(numerals_mod.NOT_IN_TABLE, 0):
         out.append("DIRECTION_PLACE")
+    if checker == "v3":
+        out += [c for c in REPORT_CODES if findings.count(c) != (c in own)]
     return out
 
 
@@ -884,7 +920,7 @@ def score_run(events, a, outcome, judge, forbidden, cfg):
     sub = accepted_submission(events)
     if sub is None:
         raise Bind("SUBMITTED 기록의 받아들여진 제출을 찾지 못했다")
-    if cfg.get("checker") in ("v1", "v2"):
+    if cfg.get("checker") in ("v1", "v2", "v3"):
         acc = next(e for e in events if e.get("type") == "accepted")
         if acc.get("answer") != sub.get("rendered"):
             raise Bind("받아들여진 답(accepted)이 그 제출 사건의 그린 글(rendered)과 다르다")
@@ -943,8 +979,9 @@ def template_numbers(exp, qpath, qversion, questions, listings_path):
 
 
 def text_line(rows, cfg=None):
-    """글 검사(4.2 진단)를 모든 판에 걸쳐 한 줄로: 받아들여진 제출의 수만. 검사기 v1·v2 기록(11b-2, 11d)이면 기록 대조와 그린 글 코드의 수를 더한다.
-    cfg는 채점 설정이다(채점 v3이면 글 검사 v2, 검사기 v2 기록이면 대조에 DIRECTION_PLACE를 더한다). 주지 않으면 채점 v2·검사기 v1로 본다."""
+    """글 검사(4.2 진단)를 모든 판에 걸쳐 한 줄로: 받아들여진 제출의 수만. 검사기 v1·v2·v3 기록(11b-2, 11d, 순서 12)이면 기록 대조와 그린 글 코드의 수를 더한다.
+    cfg는 채점 설정이다(채점 v3이면 글 검사 v2, 검사기 v2·v3 기록이면 대조에 DIRECTION_PLACE를, 검사기 v3 기록이면 답 전체 코드 셋을 더한다).
+    주지 않으면 채점 v2·검사기 v1로 본다."""
     cfg = cfg or {"version": "v2", "checker": "v1"}
     ts = [x["text_check"] for x in rows if x["text_check"] is not None]
     periods = [p for t in ts for p in t["periods"]]
@@ -955,7 +992,8 @@ def text_line(rows, cfg=None):
     v1 = [t for t in ts if "record_diff" in t]
     if not v1:
         return head + f"수사 v0 {sum(t['v0'] for t in ts)}(기록 findings의 NUMERAL과 수가 다른 제출 {sum(t['v0'] != t['v0_record'] for t in ts)})"
-    kinds = ("NUMERAL", "PERIOD_WORD", "PLACEHOLDER_FORM", "TEXT") + (("DIRECTION_PLACE",) if cfg["checker"] == "v2" else ())
+    kinds = ("NUMERAL", "PERIOD_WORD", "PLACEHOLDER_FORM", "TEXT") + (("DIRECTION_PLACE",) if cfg["checker"] in ("v2", "v3") else ()) \
+        + (REPORT_CODES if cfg["checker"] == "v3" else ())
     diff = "·".join(f"{k} {sum(k in t['record_diff'] for t in v1)}" for k in kinds)
     codes = "·".join(f"{c} {sum(c in t['text_codes'] for t in v1)}" for c in TEXT_CODES)
     tail = f", DIRECTION_PLACE {sum(bool(t['after'].get(numerals_mod.NOT_IN_TABLE)) for t in ts)}" if sv == 2 else ""

@@ -1,0 +1,33 @@
+# 순서 12 커밋 해시목록 (2026-11-30, c판). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# 새 파일: ai-core RuleWords(검사기 v3의 낱말 값 한곳)와 RulesV3Test, 하네스 Recheck(실제 답 대조의 하네스 쪽)와 RecheckTest, 본시험 설정 settings/main_v3.json,
+#   prep recheck.py(실제 답 대조의 파이썬 쪽), 본시험 채점 설정 score_v3_main.json(비교와 정한 차례), 예문 묶음 tests/data/rules_v3.json, 시험 test_recheck.py,
+#   관문 3 얼림 gate3_freeze_v1.md.
+# 고친 파일: ai-core Checker(검사기 v3: reportCodes를 맨 뒤에 붙임)와 시험 둘(ReportTest·ReflexTest), 하네스 Main(recheck 명령)과 SettingsAndPricesTest,
+#   prep score.py(report_codes로 떼어 냄, 검사기 v3 기록 읽기, decision 칸)·metrics.py(기록 대조 줄)·stats.py(정한 차례, 보고 머리)·cli.py(recheck)·
+#   README.md·prereg_score_v0.md(2.3절, 3절, 8·9절)와 시험 test_score_v3.py, prereg_memory_v0.md(기억 해시 64자), questions/README.md(관문 3에 커밋, 틀 문장 출처).
+# 이 목록 밖(같은 커밋에 든다): 지우는 파일 experiment/questions/.gitignore·experiment/intents/.gitignore, PC에 있던 git 밖 파일 넷(틀 문장·문항·
+#   의도 절 표·⓪ 목록 v1), 틀 글이 있어 zip 밖에서 따로 받는 틀 문장의 원문·최종·바꾼 곳 questions/templates_v0_edits.md. 다섯의 SHA-256은 gate3_freeze_v1.md 5절이다.
+06FA5961DF381CC739252BCA76E2B2BB51E31893B61F5E2427E9BD6217154CAB  experiment/gate3_freeze_v1.md
+DDE61C7AA1996FF0C766C59D63F2C4FF1F77A6E9DCE06A157E278FCF7DC4B3B7  experiment/harness/prereg_memory_v0.md
+F75C4252AD0075374DA47712AA22E61FF116FA2004A20307A4C719C249ABEA87  experiment/harness/settings/main_v3.json
+4EEDBB703B8189E9211CA577C0279CD69A134F2DC199EFB23C523A473CCCA98C  experiment/harness/src/main/java/com/zipinfo/harness/Main.java
+9B5AB4FA9F74C69BCCBB7F1065F9FBFEDB2A592FA9E538EBDF1591FB1F5B508E  experiment/harness/src/main/java/com/zipinfo/harness/Recheck.java
+C9A9F1D77FCB18585DE2863BAA7D4420F171A9315A632954F62724519EA78879  experiment/harness/src/test/java/com/zipinfo/harness/RecheckTest.java
+BAB3EBF87AA568AD4F0920B8E7BF9E4883F0731EEF8EFB9D392EF8A1CBC52F2B  experiment/harness/src/test/java/com/zipinfo/harness/SettingsAndPricesTest.java
+91DCC2F7AD49C9E080BB000350C04E9B8EF4AF197956C0B2E1276A4A74242708  experiment/prep/README.md
+F56098900917431D9C887697D1D81BEE7175AED5740BD645C4903FCDAAC44846  experiment/prep/cli.py
+55D9D359FC17886812ACACDF9B5B4BB7D3B3914DDA4312526638754AB1307FC6  experiment/prep/metrics.py
+27D49B6B4DFF350A3CFFBEDF10A1C4F4102B32FE077E9EE558E034A23F8EAE3E  experiment/prep/prereg_score_v0.md
+FD790D5515B1CC4A595B59ED0415B10063A08ACD4111CD48514B8858BAF16F1A  experiment/prep/recheck.py
+18CF95E7DA01FB68E050F5FCDED9550C81655DACE75B447B2844DB9F66112F3D  experiment/prep/score.py
+5CBD5808C5AA3336313B751111EF1A677A1C07A788F37F25E7AFBE424CECE266  experiment/prep/score_v3_main.json
+3ED39E99E517C67DE720072193144445550824C1A2365AE3285175459D9E70C6  experiment/prep/stats.py
+73D3401D15C032ACA850180DC4CC06DEDA69A6445DFA087D360BB1CE0679D315  experiment/prep/tests/data/rules_v3.json
+BD88925E128C7388A4410820047F8C6F32C2585125622363CE0A67DA7A815E24  experiment/prep/tests/test_recheck.py
+2D7D17876CD7CFCDA2AB2E110AADC397E4C0B78F1573D187DCD2696B18042F1D  experiment/prep/tests/test_score_v3.py
+54C34641DA22C935B54BD7E94B3C3E6ADB542236EC3BE560D704EA1AB47D92E7  experiment/questions/README.md
+1DCD649357CA68640A3908EFB36D13ED8E1AD663A4B76291343FCE4646CAB5AC  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/report/Checker.java
+E199128DC8CE60FFC47487F24F7EF720D7D89481EB161590FE25F6EEBF938037  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/report/RuleWords.java
+334D1B656F867DE5CC1762353C067C060CF200F18B0CBFCEBD58591B7049C6C7  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/reflex/ReflexTest.java
+3CFEDF2AC7A098E742C5953B5557919EDFB9EEF6874BB44E94EE845988752155  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/ReportTest.java
+1DD9E14569D98B8D209115587146273567C81434E7E333FB96CD2178693245C7  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/RulesV3Test.java

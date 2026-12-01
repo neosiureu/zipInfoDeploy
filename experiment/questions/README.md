@@ -6,11 +6,13 @@
 
 | 파일 | 내용 | git |
 |---|---|---|
-| `templates_v0.json` | 틀 문장 파일. 사용자가 쓴 틀 문장을 옮긴 것이다 | 관문 3까지 밖 |
-| `questions_v0.json` | 문항 파일. `prep questions`가 쓰고 하네스가 읽는다(`harness/settings/pilot_v0.json`의 `files.questions`) | 관문 3까지 밖 |
-| `README.md`, `.gitignore` | 이 글, git 밖에 두는 규칙 | 커밋 |
+| `templates_v0.json` | 틀 문장 파일. 사용자가 쓴 20개(17개는 AI가 고친 안을 사용자가 문장마다 보고 받음)와 AI가 쓴 5개(유형마다 다섯째)다 | 관문 3에 커밋 |
+| `templates_v0_edits.md` | 틀 문장의 원문·최종·바꾼 곳(순서 7b 메모 1.1) | 관문 3에 커밋 |
+| `questions_v0.json` | 문항 파일. `prep questions`가 쓰고 하네스가 읽는다(`harness/settings/pilot_v0.json`의 `files.questions`) | 관문 3에 커밋 |
+| `intent_clauses_v0.json` | ⓪ 의도 절 표(순서 8b, `prep/README.md`) | 관문 3에 커밋 |
+| `README.md` | 이 글 | 커밋 |
 
-- 질문 글은 관문 3에 커밋한다(만들기 설계안 11절). 그때까지 두 JSON은 `.gitignore`로 git 밖에 두고, 관문 3 커밋에서 그 두 줄을 지운다.
+- 질문 글은 관문 3(순서 12)에 커밋했다(만들기 설계안 11절). 그 전에는 `.gitignore`로 git 밖에 두었고, 관문 3 커밋에서 `.gitignore`를 지웠다. 해시는 `experiment/gate3_freeze_v1.md`에 있다.
 - 두 JSON은 커밋한 코드, 틀 문장, 매물 파일로 언제든 다시 만든다. 같은 입력이면 같은 바이트다.
 - 문항별 정답은 `prep/out/answers_v0.json`에 쓴다(git 밖). 순서 8 채점기가 읽는다.
 
@@ -21,13 +23,13 @@
 ```
 
 - UTF-8(BOM 없음)이다.
-- 글은 사용자가 쓴 그대로다. 앞뒤 빈칸만 떼고 NFC로 맞춘다.
+- 글은 받은 그대로다. 앞뒤 빈칸만 떼고 NFC로 맞춘다.
     - 예외는 하나다. 사용자가 매물 이름 자리를 다른 꼴로 적었으면 `{이름}`으로 바꾸고, 바꾼 곳을 사용자에게 알린다.
-- 차례는 사용자가 쓴 차례다. 틀 문장 고르기가 이 차례를 쓴다.
+- 차례는 받은 차례다(AI가 쓴 다섯은 유형마다 맨 뒤). 틀 문장 고르기가 이 차례를 쓴다.
 
 ### 기계 검사
 
-`prep questions`가 읽을 때 본다. 하나라도 걸리면 아무것도 쓰지 않고 멈춘다. 걸린 것은 모두 찍는다(유형, 몇 번째, 까닭). 고친 글은 사용자에게 다시 받는다.
+`prep questions`가 읽을 때 본다. 하나라도 걸리면 아무것도 쓰지 않고 멈춘다. 걸린 것은 모두 찍는다(유형, 몇 번째, 까닭). 고친 글은 사용자에게 다시 받는다. 순서 7b에서는 AI가 고친 안을 사용자가 문장마다 보고 받았다(`templates_v0_edits.md`).
 
 1. **꼴**
     - 칸은 version과 templates뿐이다. version은 `v` 뒤에 숫자 1~3자다.
