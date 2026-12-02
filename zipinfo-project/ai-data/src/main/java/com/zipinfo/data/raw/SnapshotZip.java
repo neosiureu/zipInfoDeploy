@@ -49,7 +49,11 @@ import org.xml.sax.SAXParseException;
  * </ul>
  */
 public final class SnapshotZip implements RawBundles, Closeable {
-    private static final Pattern PAGE = Pattern.compile("raw/([a-z_]+)/(\\d{5})/(\\d{6})_p(\\d+)\\.xml\\.gz",
+    /** zip 안 쪽 이름(맨 위 폴더 뒤). 파이썬 snapshot._PAGE와 같다. */
+    public static final Pattern PAGE = Pattern.compile("raw/([a-z_]+)/(\\d{5})/(\\d{6})_p(\\d+)\\.xml\\.gz",
+            Pattern.UNICODE_CHARACTER_CLASS);
+    /** zip 안 완료 표시 이름. 파이썬 snapshot._DONE과 같다(3단계 원문 확인이 쓴다). */
+    public static final Pattern DONE = Pattern.compile("raw/([a-z_]+)/(\\d{5})/(\\d{6})\\.done",
             Pattern.UNICODE_CHARACTER_CLASS);
     private static final Pattern ENCODING = Pattern.compile("encoding\\s*=\\s*[\"']([^\"']*)[\"']");
 
@@ -126,8 +130,16 @@ public final class SnapshotZip implements RawBundles, Closeable {
         return parsePage(xml, e.getName());
     }
 
+    /** 쪽 하나: totalCount와 거래 항목들(파이썬 read_page의 (total, items)). */
+    public record PageData(BigInteger total, List<Map<String, String>> items) {}
+
     /** 쪽 하나의 거래 항목들. 파이썬 read_page와 같은 곳에서 멈춘다. 글에는 zip 안 이름만 넣는다. */
     public static List<Map<String, String>> parsePage(byte[] xml, String name) {
+        return readPage(xml, name).items();
+    }
+
+    /** 쪽 하나를 읽어 totalCount와 항목을 낸다. parsePage와 같은 곳에서 멈춘다(3단계 원문 확인이 totalCount를 쓴다). */
+    public static PageData readPage(byte[] xml, String name) {
         checkEncoding(xml, name);
         Document doc;
         try {
@@ -152,7 +164,8 @@ public final class SnapshotZip implements RawBundles, Closeable {
             throw new Stop(name + ": resultCode가 00·000이 아니다");
         }
         String total = PyText.strip(findText(root, "body", "totalCount"));
-        if (PyText.readDigits(total) == null) {
+        BigInteger totalValue = PyText.readDigits(total);
+        if (totalValue == null) {
             throw new Stop(name + ": totalCount가 숫자가 아니다");
         }
         List<Map<String, String>> items = new ArrayList<>();
@@ -167,7 +180,16 @@ public final class SnapshotZip implements RawBundles, Closeable {
                 }
             }
         }
-        return items;
+        return new PageData(totalValue, items);
+    }
+
+    /** 받기의 응답 가르기용: 풀리면 맨 위 요소, 풀리지 않으면 null(파이썬 ET.ParseError). DOCTYPE도 풀리지 않음으로 본다. */
+    public static Element tryParse(byte[] xml) {
+        try {
+            return builder().parse(new ByteArrayInputStream(xml)).getDocumentElement();
+        } catch (SAXException | IOException ex) {
+            return null;
+        }
     }
 
     /** 바이트 순서 표시와 XML 선언을 보고 UTF-8이 아니면 멈춘다(자바가 더 엄격한 곳). */
@@ -223,14 +245,14 @@ public final class SnapshotZip implements RawBundles, Closeable {
     }
 
     /** ElementTree의 tag: 이름공간이 없으면 이름, 있으면 {uri}이름. */
-    static String name(Node n) {
+    public static String name(Node n) {
         String ns = n.getNamespaceURI();
         String local = n.getLocalName() != null ? n.getLocalName() : n.getNodeName();
         return ns == null ? local : "{" + ns + "}" + local;
     }
 
     /** ElementTree의 text(없으면 빈 글): 첫 자식 요소 앞의 글과 CDATA를 잇는다. 주석과 처리 지시는 건너뛴다. */
-    static String text(Element e) {
+    public static String text(Element e) {
         StringBuilder b = new StringBuilder();
         for (Node c = e.getFirstChild(); c != null; c = c.getNextSibling()) {
             short t = c.getNodeType();
@@ -245,7 +267,7 @@ public final class SnapshotZip implements RawBundles, Closeable {
     }
 
     /** 자식 요소(이름이 null이면 모두) 차례대로. */
-    static List<Element> children(Element e, String name) {
+    public static List<Element> children(Element e, String name) {
         List<Element> out = new ArrayList<>();
         for (Node c = e.getFirstChild(); c != null; c = c.getNextSibling()) {
             if (c.getNodeType() == Node.ELEMENT_NODE && (name == null || name(c).equals(name))) {
@@ -256,7 +278,7 @@ public final class SnapshotZip implements RawBundles, Closeable {
     }
 
     /** ElementTree root.findtext("./a/b") or "": a 아래 b를 차례로 찾아 처음 것의 글. */
-    static String findText(Element root, String a, String b) {
+    public static String findText(Element root, String a, String b) {
         for (Element x : children(root, a)) {
             for (Element y : children(x, b)) {
                 return text(y);

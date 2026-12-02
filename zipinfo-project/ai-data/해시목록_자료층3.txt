@@ -1,0 +1,43 @@
+# 실제 자료 층 3단계 커밋 해시목록 c판 (2026-12-02). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다. b판에서 LockTest만 바뀌었다(Windows가 죽은 프로세스의 잠금을 늦게 풀 수 있어 30초까지 다시 잡아 본다).
+# 3단계: 국토부 원문 받기(fetch), 받은 원문 확인(RawCheck), 지번·매물 주소 부르기(juso), 판 만들기·바꾸기·열기(version)를 ai-data에 더했다.
+# 2단계에서 넘어온 것: build의 .part 정리 범위와 addSuppressed, compare의 diff_ 파일 이름, 시험의 ASCII 임시 폴더 이름.
+# 해시목록_자료층2.txt는 2단계 커밋(b0e17a3)의 기록이라 고치지 않는다. ai-core, 하네스, prep·picker·clean_ref의 .py, 얼린 파일은 바뀌지 않는다.
+CEA3021AA6E2326587489A786D8F839D6079E3E468D44EE1E641915E35EF50DE  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/FileOps.java
+39CA33CDC18DF9019015969DA27195A125832A8ABC9CB001BCCFE47230EB6003  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/Main.java
+95EFB88F6A07B1A22DC3B19416EC22DA58822640D76CE81715AE703E28C85364  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/clean/FrozenJibun.java
+74BBB2A5335696638D014B49F1B7E3E8E3633D54C06ED50135888D407E7A01D0  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/fetch/CallLog.java
+34D0368BC4D11DD0E173AD191A6798400C7446EF4B7207DAA8A603025FC364CD  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/fetch/Fetcher.java
+0833BB11BB512B9E54916E5BCA0417539DABB6F3D131C4FD777568998D95FC6C  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/fetch/Http.java
+62D5D9E5A66EDE1AC2F3B114ED4D8AD402F59044F6618CE45A383B3B69380850  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/fetch/Molit.java
+CA0C0FA88BBAFBC562739A6F45E9B59701CC2E983087163C050C06EA563B4071  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/fetch/RawCheck.java
+6741A0F062995FD6CC2C22CF5BF7FF7B4B6C84C7BEC2A15705E47C4686510F58  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/fetch/RawPacker.java
+560A95A606B196FBCE12F11CAA2DE1CD3C2E9A6CF82883795E552175474E851F  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/fetch/Transport.java
+4D76ACA89456BAE189E1674AE53CA69B1D1601FF274426A9E88687AE39DEADF6  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/juso/JusoClient.java
+4FA2ABED4CB2516AE1EF5C57E6BF9C4B52A009A7EABDA543CE9415D840169588  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/juso/JusoException.java
+AF95892F17496BDE61A873A4D5F7A7638A4CD2DE1324B15D2EE6E19BF67F4D22  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/juso/JusoPager.java
+7A38D2682E78FCEB742EC60D16187D60B1ADE8E94BA5F8D160037D997169F571  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/juso/LiveAddress.java
+55C47F9541D70F98BDE500D05106640FA5A369EE96748C5A73D102C490FB2705  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/juso/LiveAddressException.java
+D17668CF8C356B9835430718445E3629372BECC531A3562398D8A26C1C0B169C  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/juso/LiveJibun.java
+02A329B116B480F599F064BCF6588EA2E2775197F0737DCB9365E8736589C52F  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/raw/SnapshotZip.java
+C686FC804ED686CD97F6CC83FC27399F1551A5328844309E2B8712AD7074F3CE  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/replay/Build.java
+3A190E2A89E26FA8B115F66631D81313C02CE900122FB95E2161CD09A86A36E8  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/Fsync.java
+AB6F7650AE2547C66AE6A05D36C9EFD8788C0A6DFB59A35650FA799E59CEE559  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/Probe.java
+1080B92E148842560404496D3C1DE015CA786F80DA51EDBFF2AC8EB9CF288569  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/Root.java
+F2A8A1497721CF99A1785D09316D1828ECFAE6C4756DA89E91160F238BA105AA  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/RootLock.java
+CB3897F325E119463654BC956EE8E61B623123D37FB8ED5102406289024135D3  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/StoreCheck.java
+60A6170B7B90BAA4109387B74B63BC3258C7F9681B5D2F6C7A08B1D170A89693  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/VersionInfo.java
+7774DE97A03FE70233145E43B391D27A9807AC5A520FA185CA484D0FD6FA0DB8  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/VersionMaker.java
+36575E9C4D5DB90BC9BFE4DF1BCFB18F63CD9D2A4EDF4A045B0E799E53FF7E36  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/VersionStore.java
+D507772E0740D227F5720E027383FF6FC81BE59C62A9289C4B9E2E774EABC641  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/Versions.java
+15FE57DC2F416174B27661CA670E5691B7473BF61379C931DEC1F7FB5B1B34DC  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/FixtureTest.java
+306B5B72C8D7E98AA3B661DA08E29CF5F75740EB5E9915A6E50BB0CF010AE5AA  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/fetch/FakeMolit.java
+AF4F6D8BC5ED913196130EFE9A4FAE63A3705797124BBE16CDF61701C14C621A  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/fetch/MolitFetchTest.java
+ADF98680C69A536656B1116C7DF7D6BFA8D54B1DDF5E93E148DEA529C630F916  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/fetch/RawCheckTest.java
+2B4A40977E4394E1D175603795879513EAE84D8A90471A3385C1799B89ADDE88  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/fetch/TestClock.java
+0E7D306646FDAC64C817533E1D5E41A30613A732C9E35D57B33B8F312529F8DC  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/juso/FakeJuso.java
+9117A9DB1B3063407AAE79EC9D25E52B671228B7F01606FE7FCBFFAFCD256E79  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/juso/JusoTest.java
+49D9748A8C8F2F864774F7545EEBA4AF6B2629777DD2DEA21F442E5D27CB7FF5  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/CommandTest.java
+644E64B9469802B8D9F60DCB4FADB47C665BCD57BD35346F2973096D6A7C6C62  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/Lab.java
+C12344792E920ACB89860F05472B548134719E6BAF205E0F3B6A4CAC44E8EC34  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/LockTest.java
+6F8EDDEA47B86596097CC7E7BD0D634F0D23B118DAC43D3C9F150D1968F7574D  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/VersionStoreTest.java
+B919633D3A83B2A38487A977909A94BDB35F3BA99F620518EE39A66FAC48F81C  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/VersionTest.java

@@ -15,9 +15,10 @@ import java.util.regex.Pattern;
 /**
  * 얼린 지번 검색 파일(frozen/juso_jibun_v1.csv)의 재생 구현. 파이썬 picker juso.load와 같은 곳에서 멈춘다.
  * 파일이 없으면 빈 표다(파이썬도 같다). 그러면 첫 검색에서 멈춘다.
+ * 3단계의 부르기 구현(juso.LiveJibun)도 쌓는 파일을 이 함수로 다시 읽어 판정한다(파이썬 live 모드와 같은 길).
  */
 public final class FrozenJibun implements JibunLookup {
-    static final List<String> HEADER;
+    public static final List<String> HEADER;
     private static final Map<String, Pattern> FORMS = Map.of("admCd", Pattern.compile("[0-9]{10}"), "zipNo",
             Pattern.compile("[0-9]{5}"), "mtYn", Pattern.compile("[01]"), "lnbrMnnm", Pattern.compile("[0-9]+"),
             "lnbrSlno", Pattern.compile("[0-9]+"), "bdMgtSn", Pattern.compile("[0-9]+"));
@@ -87,6 +88,11 @@ public final class FrozenJibun implements JibunLookup {
             }
         }
         return j;
+    }
+
+    /** 얼린 결과 목록. 없는 검색어면 null(부르기 구현이 부를지 정할 때 쓴다). */
+    public List<Map<String, String>> find(String query) {
+        return frozen.get(query);
     }
 
     @Override

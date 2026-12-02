@@ -70,7 +70,7 @@ class FixtureTest {
     @Test
     void buildMakesMissingParentFolders(@TempDir Path tmp) throws Exception {
         Path b = FIXTURE.resolve("b");
-        Path out = tmp.resolve("없던").resolve("위").resolve("out");
+        Path out = tmp.resolve("new_parent").resolve("sub").resolve("out");
         run(buildArgs(b, b.resolve("history.csv"), out), 0);
         assertArrayEquals(Files.readAllBytes(b.resolve("expected").resolve("summary_v1.txt")),
                 Files.readAllBytes(out.resolve("summary_v1.txt")));
@@ -99,7 +99,7 @@ class FixtureTest {
         String cmp = run(new String[] {"compare", a.resolve("expected").toString(), out.toString()}, 1);
         assertTrue(cmp.contains("다름 replay_trades_v1.csv: 줄 34·34, 다른 줄 1, 처음 2(name)"), cmp);
         assertFalse(cmp.contains("바꾼이름"), "값은 화면에 내지 않는다");
-        assertTrue(Files.readString(out.resolve("차이_replay_trades_v1.tsv"), StandardCharsets.UTF_8).contains("바꾼이름"));
+        assertTrue(Files.readString(out.resolve("diff_replay_trades_v1.tsv"), StandardCharsets.UTF_8).contains("바꾼이름"));
         assertTrue(cmp.contains("대기: 다름 1개(댄 파일 5개)"), cmp);
     }
 }

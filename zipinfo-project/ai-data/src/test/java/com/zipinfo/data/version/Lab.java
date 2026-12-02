@@ -1,0 +1,112 @@
+package com.zipinfo.data.version;
+
+import com.zipinfo.data.fetch.FakeMolit;
+import com.zipinfo.data.fetch.Http;
+import com.zipinfo.data.fetch.Molit;
+import com.zipinfo.data.fetch.TestClock;
+import com.zipinfo.data.juso.FakeJuso;
+import com.zipinfo.data.juso.JusoClient;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * 판 시험의 실험대: 가짜 국토부(시험 자료 원문을 내주고, 없는 묶음은 0건)와 가짜 도로명주소(기본 0건), 손으로 돌리는 시계.
+ * 다시 부르기 기다림과 호출 사이 쉼은 0이다.
+ */
+final class Lab implements AutoCloseable {
+    static final Path FIXTURE = Path.of("src/test/resources/fixture");
+    static final Path REAL_HISTORY = Path.of("../../experiment/frozen/codego/codego_history_v1.csv");
+
+    final Path tmp;
+    final Path fixture;
+    final Path history;
+    final FakeMolit molit;
+    final FakeJuso juso;
+    final TestClock clock = TestClock.kst3am();
+    final ByteArrayOutputStream screen = new ByteArrayOutputStream();
+    final Root root;
+    final Map<String, TreeMap<Integer, byte[]>> pages;
+    String molitKey = FakeMolit.KEY;
+    String jusoKey = FakeJuso.KEY;
+    long minFree = 0;
+    Duration maxTime = Duration.ofHours(3);
+
+    Lab(Path tmp, Path fixture, Path history) throws IOException {
+        this.tmp = tmp;
+        this.fixture = fixture;
+        this.history = history;
+        this.pages = FakeMolit.pagesOf(fixture.resolve("raw.snapshot"));
+        this.molit = new FakeMolit(FakeMolit.serving(pages));
+        this.juso = new FakeJuso(q -> FakeJuso.Reply.json(FakeJuso.ok("0", List.of())));
+        this.root = new Root(tmp.resolve("root"));
+    }
+
+    static Lab b(Path tmp) throws IOException {
+        Path b = FIXTURE.resolve("b");
+        return new Lab(tmp, b, b.resolve("history.csv"));
+    }
+
+    VersionMaker.Settings settings() {
+        VersionMaker.Settings s = new VersionMaker.Settings();
+        s.root = root;
+        s.codes = fixture.resolve("codes.txt");
+        s.listings = fixture.resolve("listings.csv");
+        s.history = history;
+        s.jibunSeed = fixture.resolve("juso.csv");
+        s.roadSeed = null;
+        s.clock = clock;
+        s.sleeper = ms -> { };
+        s.out = new PrintStream(screen, true, StandardCharsets.UTF_8);
+        s.minFreeBytes = minFree;
+        s.sleepMillis = 0;
+        s.jusoSleepMillis = 0;
+        s.maxTime = maxTime;
+        String key = molitKey;
+        s.molit = () -> new Molit(new Http(Duration.ofSeconds(2), Duration.ofSeconds(5)), molit.base(), key,
+                List.of(0, 0, 0, 0, 0, 0), ms -> { });
+        String jk = jusoKey;
+        s.juso = hook -> new JusoClient(new Http(Duration.ofSeconds(2), Duration.ofSeconds(5)), juso.url(), jk, List.of(0, 0),
+                ms -> { }, hook);
+        return s;
+    }
+
+    int make() throws Exception {
+        return new VersionMaker(settings()).make();
+    }
+
+    int importZip(Path zip) throws Exception {
+        return new VersionMaker(settings()).importZip(zip);
+    }
+
+    /** 화면 글(줄끝 LF로 맞춤)을 꺼내고 비운다. */
+    String screen() {
+        String s = screen.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+        screen.reset();
+        return s;
+    }
+
+    String current() throws IOException {
+        return root.read(root.current());
+    }
+
+    String previous() throws IOException {
+        return root.read(root.previous());
+    }
+
+    void nextDay() {
+        clock.advance(Duration.ofDays(1));
+    }
+
+    @Override
+    public void close() {
+        molit.close();
+        juso.close();
+    }
+}

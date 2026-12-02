@@ -1,24 +1,28 @@
 package com.zipinfo.data;
 
-import com.zipinfo.ai.data.DataFiles;
-import com.zipinfo.ai.data.Window;
-import com.zipinfo.data.replay.Inputs;
-import com.zipinfo.data.replay.ReplayBuild;
-import com.zipinfo.data.clean.CodegoHistory;
 import com.zipinfo.data.clean.FrozenJibun;
 import com.zipinfo.data.clean.PyCsv;
-import com.zipinfo.data.raw.SnapshotZip;
+import com.zipinfo.data.fetch.Http;
+import com.zipinfo.data.fetch.Molit;
+import com.zipinfo.data.juso.JusoClient;
+import com.zipinfo.data.replay.Build;
+import com.zipinfo.data.replay.ReplayBuild;
+import com.zipinfo.data.version.Probe;
+import com.zipinfo.data.version.Root;
+import com.zipinfo.data.version.RootLock;
+import com.zipinfo.data.version.StoreCheck;
+import com.zipinfo.data.version.VersionMaker;
+import com.zipinfo.data.version.Versions;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.FileSystemException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -26,15 +30,27 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 실제 자료 층 2단계 명령(설계 b판 2.6). 화면에는 수, 해시, 줄 번호, 칸 이름만 낸다. 거래 줄·이름·주소는 내지 않는다.
+ * 실제 자료 층 명령. 화면에는 수, 해시, 줄 번호, 칸 이름, 상태만 낸다. 거래 줄·이름·주소·지역 코드·키는 내지 않는다.
+ * <p>2단계(설계 b판 2.6)</p>
  * <ul>
  * <li>{@code build --snap <zip> --codes <txt> --listings <csv> --history <csv> --juso <csv> --out <폴더>}:
  *     새 폴더에 다섯 파일(재생 파일 셋, cancels_v1.csv, summary_v1.txt)을 쓴다. 폴더가 이미 있으면 멈춘다.
  *     쓰는 동안은 {@code <폴더>.part}에 쓰고 다 쓴 뒤 이름을 바꾼다. 멈추면 결과 폴더는 생기지 않는다(.part도 지운다).
  *     위 폴더가 없으면 만든다.</li>
  * <li>{@code compare <기준 폴더> <새 폴더>}: 다섯 이름의 파일을 바이트로 댄다. 기준에 없는 파일은 건너뛴다.
- *     다르면 다른 줄 수와 처음 스무 줄의 줄 번호·칸 이름을 화면에 낸다. 값까지 든 목록은 새 폴더의 차이_*.tsv에 쓴다(보내지 않는다).</li>
+ *     다르면 다른 줄 수와 처음 스무 줄의 줄 번호·칸 이름을 화면에 낸다. 값까지 든 목록은 새 폴더의 diff_*.tsv에 쓴다(보내지 않는다).</li>
  * </ul>
+ * <p>3단계(설계 b판 6절). 자료 뿌리를 바꾸는 명령은 모두 OS 잠금(make.lock) 안에서 돈다. 키는 환경 변수에서만 읽는다.</p>
+ * <ul>
+ * <li>{@code make --root <자료 뿌리> --codes <txt> --experiment <폴더>}: 판 하나를 만든다(받기부터). 키 MOLIT_SERVICE_KEY,
+ *     지번 검색을 부를 일이 생기면 JUSO_KEY.</li>
+ * <li>{@code import --root <자료 뿌리> --codes <txt> --experiment <폴더> --snap <zip>}: 가진 원문 zip으로 판을 만든다.</li>
+ * <li>{@code probe --root <자료 뿌리> --codes <txt> --experiment <폴더>}: API마다 한 번, 도로명주소 한 번 불러 본다.</li>
+ * <li>{@code list --root <자료 뿌리>}, {@code use --root <자료 뿌리> --id <판 ID>}, {@code release --root <자료 뿌리>},
+ *     {@code prune --root <자료 뿌리>}</li>
+ * <li>{@code store --root <자료 뿌리> --experiment <폴더>}: 지금 판을 엔진처럼 열어 본다(읽기만). 순서 2 결과가 있으면 DataFiles.load와 댄다.</li>
+ * </ul>
+ * 시험만 쓰는 인자: {@code --molit-base <주소>}, {@code --juso-url <주소>}(가짜 서버).
  */
 public final class Main {
     private Main() {}
@@ -45,26 +61,130 @@ public final class Main {
     }
 
     public static int run(String[] args, PrintStream out) {
+        return run(args, out, System.getenv());
+    }
+
+    /** env: 키를 읽는 환경 변수(시험은 따로 넘긴다). */
+    public static int run(String[] args, PrintStream out, Map<String, String> env) {
         try {
-            if (args.length >= 1 && args[0].equals("build")) {
-                return build(options(Arrays.copyOfRange(args, 1, args.length)), out);
-            }
-            if (args.length == 3 && args[0].equals("compare")) {
-                return compare(Path.of(args[1]), Path.of(args[2]), out);
+            String cmd = args.length >= 1 ? args[0] : "";
+            String[] rest = args.length >= 1 ? Arrays.copyOfRange(args, 1, args.length) : new String[0];
+            switch (cmd) {
+                case "build":
+                    return build(options(rest, "snap", "codes", "listings", "history", "juso", "out"), out);
+                case "compare":
+                    if (args.length == 3) {
+                        return compare(Path.of(args[1]), Path.of(args[2]), out);
+                    }
+                    break;
+                case "make":
+                    return maker(options(rest, "root", "codes", "experiment"), out, env).make();
+                case "import": {
+                    Map<String, String> o = options(rest, "root", "codes", "experiment", "snap");
+                    return maker(o, out, env).importZip(Path.of(o.get("snap")));
+                }
+                case "probe": {
+                    Map<String, String> o = options(rest, "root", "codes", "experiment");
+                    VersionMaker.Settings st = settings(o, out, env);
+                    return Probe.run(st.root, st.codes, st.roadSeed, st.clock, st.molit, st.juso, out);
+                }
+                case "list":
+                    return Versions.list(new Root(Path.of(options(rest, "root").get("root"))), out);
+                case "store": {
+                    Map<String, String> o = options(rest, "root", "experiment");
+                    return StoreCheck.run(new Root(Path.of(o.get("root"))), Path.of(o.get("experiment")), out);
+                }
+                case "use": {
+                    Map<String, String> o = options(rest, "root", "id");
+                    Root root = new Root(Path.of(o.get("root")));
+                    try (RootLock l = RootLock.take(root.dir)) {
+                        return Versions.use(root, o.get("id"), out);
+                    }
+                }
+                case "release": {
+                    Root root = new Root(Path.of(options(rest, "root").get("root")));
+                    try (RootLock l = RootLock.take(root.dir)) {
+                        return Versions.release(root, out);
+                    }
+                }
+                case "prune": {
+                    Root root = new Root(Path.of(options(rest, "root").get("root")));
+                    VersionMaker.Settings st = new VersionMaker.Settings();
+                    try (RootLock l = RootLock.take(root.dir)) {
+                        Versions.prune(root, st.clock, st.keepDays, st.keepParts, out);
+                        return 0;
+                    }
+                }
+                default:
+                    break;
             }
             out.println("쓰는 법: build --snap <zip> --codes <txt> --listings <csv> --history <csv> --juso <csv> --out <폴더>"
-                    + " | compare <기준 폴더> <새 폴더>");
+                    + " | compare <기준 폴더> <새 폴더>"
+                    + " | make|probe --root <자료 뿌리> --codes <txt> --experiment <폴더>"
+                    + " | import --root <자료 뿌리> --codes <txt> --experiment <폴더> --snap <zip>"
+                    + " | list|release|prune --root <자료 뿌리> | use --root <자료 뿌리> --id <판 ID>"
+                    + " | store --root <자료 뿌리> --experiment <폴더>");
             return 2;
         } catch (Stop e) {
-            out.println("멈춤: " + e.getMessage());
+            out.println("멈춤: " + scrub(e.getMessage(), env));
             return 1;
         } catch (IOException e) {
-            out.println("멈춤(파일): " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            out.println("멈춤(파일): " + e.getClass().getSimpleName() + ": " + scrub(e.getMessage(), env));
+            return 1;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            out.println("멈춤: 끊겼다");
+            return 1;
+        } catch (RuntimeException e) {
+            // 마지막 그물(상대 a판 묶음 검토): 잡지 못한 예외를 JVM이 스택 추적째 찍지 않게 한다. 글은 키를 가린 뒤에만 낸다.
+            out.println("멈춤(뜻밖의 오류): " + e.getClass().getSimpleName() + ": " + scrub(e.getMessage(), env));
             return 1;
         }
     }
 
-    private static Map<String, String> options(String[] a) {
+    /**
+     * 화면에 내는 오류 글에서 키를 가린다: 주소 인자(serviceKey·confmKey=…)를 가리고, 환경 변수의 키 글자 그대로와
+     * 인코딩한 것도 가린다(네 글자보다 짧은 값은 키가 아니라고 보고 건드리지 않는다).
+     */
+    public static String scrub(String text, Map<String, String> env) {
+        String t = Http.mask(text);
+        for (String name : List.of(Molit.KEY_ENV, JusoClient.KEY_ENV)) {
+            String v = env.get(name);
+            if (v == null) {
+                continue;
+            }
+            for (String s : List.of(v, v.strip(), URLEncoder.encode(v.strip(), StandardCharsets.UTF_8))) {
+                if (s.length() >= 4) {
+                    t = t.replace(s, "***");
+                }
+            }
+        }
+        return t;
+    }
+
+    static VersionMaker.Settings settings(Map<String, String> o, PrintStream out, Map<String, String> env) {
+        VersionMaker.Settings s = new VersionMaker.Settings().experiment(Path.of(o.get("experiment")));
+        s.root = new Root(Path.of(o.get("root")));
+        s.codes = Path.of(o.get("codes"));
+        s.out = out;
+        s.clock = Clock.systemUTC();
+        String molitBase = o.getOrDefault("molit-base", Molit.DEFAULT_BASE);
+        String jusoUrl = o.getOrDefault("juso-url", JusoClient.DEFAULT_URL);
+        Molit.Sleeper sleeper = s.sleeper;
+        s.molit = () -> new Molit(new Http(Duration.ofSeconds(10), Duration.ofSeconds(60)), molitBase,
+                env.get(Molit.KEY_ENV), Molit.RETRY_WAITS, sleeper);
+        s.juso = hook -> new JusoClient(new Http(Duration.ofSeconds(10), Duration.ofSeconds(30)), jusoUrl,
+                env.get(JusoClient.KEY_ENV), List.of(2, 5), sleeper, hook);
+        return s;
+    }
+
+    static VersionMaker maker(Map<String, String> o, PrintStream out, Map<String, String> env) {
+        return new VersionMaker(settings(o, out, env));
+    }
+
+    private static final List<String> OPTIONAL = List.of("molit-base", "juso-url");
+
+    private static Map<String, String> options(String[] a, String... need) {
         Map<String, String> m = new LinkedHashMap<>();
         for (int i = 0; i + 1 < a.length; i += 2) {
             if (!a[i].startsWith("--")) {
@@ -75,9 +195,14 @@ public final class Main {
         if (a.length % 2 != 0) {
             throw new Stop("인자 수가 맞지 않는다");
         }
-        for (String k : List.of("snap", "codes", "listings", "history", "juso", "out")) {
+        for (String k : need) {
             if (!m.containsKey(k)) {
                 throw new Stop("--" + k + "이 없다");
+            }
+        }
+        for (String k : m.keySet()) {
+            if (!List.of(need).contains(k) && !OPTIONAL.contains(k)) {
+                throw new Stop("모르는 인자: --" + k);
             }
         }
         return m;
@@ -92,82 +217,25 @@ public final class Main {
         if (Files.exists(part)) {
             throw new Stop("앞서 멈춘 build의 " + part.getFileName() + " 폴더가 남아 있다(지운 뒤 다시 친다)");
         }
-        Window w = DataFiles.WINDOW_V1;
-        Path snap = Path.of(o.get("snap"));
-        Path codesFile = Path.of(o.get("codes"));
-        Path listings = Path.of(o.get("listings"));
-        Path historyFile = Path.of(o.get("history"));
         Path jusoFile = Path.of(o.get("juso"));
-        List<String> codes = Inputs.codes(codesFile);
-        List<String> months = Inputs.months(w);
-        CodegoHistory hist = CodegoHistory.load(historyFile, w);
-        FrozenJibun juso = FrozenJibun.load(jusoFile);
-        List<String> areas = Inputs.areas(listings);
-        ReplayBuild.Counts c;
-        try (SnapshotZip raw = new SnapshotZip(snap)) {
-            c = ReplayBuild.run(raw, hist, codes, months, juso, areas, part);
-        } catch (RuntimeException | IOException e) {
-            deleteTree(part);
+        ReplayBuild.Counts c = Build.run(Path.of(o.get("snap")), Path.of(o.get("codes")), Path.of(o.get("listings")),
+                Path.of(o.get("history")), () -> FrozenJibun.load(jusoFile), jusoFile, part);
+        try {
+            retry(() -> Files.move(part, dir, StandardCopyOption.ATOMIC_MOVE));
+        } catch (IOException | RuntimeException e) {
+            FileOps.cleanupAfter(part, e);
             throw e;
         }
-        List<String[]> inputs = new ArrayList<>();
-        inputs.add(new String[] {"snap", ReplayBuild.sha256(snap)});
-        inputs.add(new String[] {"codes", ReplayBuild.sha256(codesFile)});
-        inputs.add(new String[] {"listings", ReplayBuild.sha256(listings)});
-        inputs.add(new String[] {"history", ReplayBuild.sha256(historyFile)});
-        inputs.add(new String[] {"juso", Files.exists(jusoFile) ? ReplayBuild.sha256(jusoFile) : "없음"});
-        ReplayBuild.writeSummary(part.resolve("summary_v1.txt"), ReplayBuild.summary(inputs, w.first(), w.last(), c));
-        retry(() -> Files.move(part, dir, StandardCopyOption.ATOMIC_MOVE));
-        long skip = c.cancelSkip.values().stream().mapToLong(Long::longValue).sum();
-        out.println("묶음 " + c.bundles + ", 쪽 " + c.pages + ", 받은 " + c.items + ", 남긴 " + c.kept + ", 뺀 " + c.dropped
-                + ", 못 정함 " + c.unresolved + ", 해제 줄 " + c.cancels + "(열쇠 못 만듦 " + skip + "), 유효성 " + c.validityRows);
+        out.println(Build.countLine(c));
         for (String line : ReplayBuild.hashLines(dir)) {
             out.println(line);
         }
         return 0;
     }
 
-    /** 멈춘 build가 남긴 .part 폴더를 지운다(이 명령이 만든 폴더뿐이다). */
-    static void deleteTree(Path dir) throws IOException {
-        if (!Files.exists(dir)) {
-            return;
-        }
-        try (var walk = Files.walk(dir)) {
-            for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                retry(() -> Files.deleteIfExists(p));
-            }
-        }
-    }
-
-    interface FileStep {
-        void run() throws IOException;
-    }
-
-    static final int TRIES = 20;
-
-    /**
-     * 폴더 이름 바꾸기와 지우기. Windows에서는 다른 프로그램(바이러스 검사 같은 것)이 방금 쓴 파일을 잠깐 잡고 있으면
-     * 거절될 수 있어, 0.5초씩 쉬며 스무 번(10초)까지 다시 한다. 없는 파일, 이미 있는 이름, 원자 이동 못 함은 바로 멈춘다.
-     */
-    static void retry(FileStep step) throws IOException {
-        for (int i = 1; ; i++) {
-            try {
-                step.run();
-                return;
-            } catch (NoSuchFileException | FileAlreadyExistsException | AtomicMoveNotSupportedException e) {
-                throw e;
-            } catch (FileSystemException e) {
-                if (i >= TRIES) {
-                    throw e;
-                }
-                try {
-                    Thread.sleep(500);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    throw e;
-                }
-            }
-        }
+    /** 2단계 시험이 부르던 자리(FileOps로 옮겼다). */
+    static void retry(FileOps.FileStep step) throws IOException {
+        FileOps.retry(step);
     }
 
     static int compare(Path base, Path fresh, PrintStream out) throws IOException {
@@ -236,7 +304,7 @@ public final class Main {
                 shown.add((i + 1) + "(" + String.join("·", cols) + ")");
             }
         }
-        Files.writeString(fresh.resolve("차이_" + n.replace(".csv", "").replace(".txt", "") + ".tsv"), file.toString(),
+        Files.writeString(fresh.resolve("diff_" + n.replace(".csv", "").replace(".txt", "") + ".tsv"), file.toString(),
                 StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
         out.println("다름 " + n + ": 줄 " + la.size() + "·" + lb.size() + ", 다른 줄 " + count + ", 처음 " + String.join(", ", shown));
     }
