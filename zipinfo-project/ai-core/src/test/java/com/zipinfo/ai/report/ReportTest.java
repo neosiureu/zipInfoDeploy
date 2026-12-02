@@ -66,7 +66,7 @@ class ReportTest {
 
     static List<String> codes(ObjectNode r, RunState st) {
         Report p = Report.parse(r);
-        return Checker.check(p, st, data.validity(), Renderer.render(p, st)).stream().map(Finding::code).toList();
+        return Checker.check(p, st, data, Renderer.render(p, st)).stream().map(Finding::code).toList();
     }
 
     @Test
@@ -75,7 +75,7 @@ class ReportTest {
         Report r = Report.parse(report("이 매물은 {다}로 주변 기준값 {가}보다 {나} {나.방향}."));
         String answer = Renderer.render(r, st);
         assertEquals("이 매물은 3억 5,000만원으로 주변 기준값 3억 3,741만원보다 3.7% 비쌉니다.", answer);
-        assertEquals(List.of(), Checker.check(r, st, data.validity(), answer));
+        assertEquals(List.of(), Checker.check(r, st, data, answer));
     }
 
     @Test
@@ -101,7 +101,7 @@ class ReportTest {
         r.putArray("value_claims").addObject().put("slot", "가").put("value", 0).put("unit", "건").put("source", "국토부 실거래가").put("evidence", "S1.표본수");
         r.putArray("context_claims");
         Report p = Report.parse(r);
-        List<Finding> f = Checker.check(p, st, data.validity(), Renderer.render(p, st));
+        List<Finding> f = Checker.check(p, st, data, Renderer.render(p, st));
         assertEquals("ZERO_INVALID", f.get(0).code());
         assertEquals("그 0건은 이 매물 지역에 맞지 않는 코드에서 나왔다", f.get(0).prescription());
         ((ObjectNode) r.get("value_claims").get(0)).put("evidence", "S2.표본수");
@@ -192,7 +192,7 @@ class ReportTest {
         // 검사기 v2(순서 11d): 방향 자리 바로 뒤 말이 갈래 표에 없으면 DIRECTION_PLACE. 빈칸 뒤 문장부호는 끝이고, 그리기가 그 빈칸을 먹는다.
         RunState st = ran();
         Report next = Report.parse(report("기준값 {가}보다 {나} {나.방향} 다만 표본이 적습니다."));
-        List<Finding> f = Checker.check(next, st, data.validity(), Renderer.render(next, st));
+        List<Finding> f = Checker.check(next, st, data, Renderer.render(next, st));
         assertEquals(List.of("DIRECTION_PLACE"), f.stream().map(Finding::code).toList());
         assertEquals("text", f.get(0).where());
         assertEquals("{나.방향} 바로 뒤에 다음 말을 이어 썼다. 방향 자리 뒤에서 마침표로 문장을 끝내고 새 문장을 시작한다", f.get(0).prescription());
@@ -233,7 +233,7 @@ class ReportTest {
         ObjectNode r = report("이 매물은 투자 대상이고 두 배 저렴합니다. 기준값 {가}보다 {나} {나.방향}.");
         ((ObjectNode) r.get("value_claims").get(1)).put("source", "계산");
         Report p = Report.parse(r);
-        List<Finding> f = Checker.check(p, st, data.validity(), Renderer.render(p, st));
+        List<Finding> f = Checker.check(p, st, data, Renderer.render(p, st));
         List<String> c = f.stream().map(Finding::code).toList();
         assertEquals(List.of("FORBIDDEN", "LITERAL_DIRECTION", "SOURCE"), c.subList(c.size() - 3, c.size()), "세 코드는 맨 뒤에, 이 차례로 붙는다");
         assertEquals("NUMERAL", c.get(0), "v2 코드가 있으면 ④의 첫 처방은 그 코드다");

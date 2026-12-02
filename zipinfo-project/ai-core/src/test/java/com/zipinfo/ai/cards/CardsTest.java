@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.loop.Hook;
 import com.zipinfo.ai.loop.Prompts;
 import com.zipinfo.ai.loop.QuestionLoop;
@@ -175,7 +176,7 @@ class CardsTest {
                     Duration.ofSeconds(20));
             Cards cs = sample();
             QuestionLoop loop = new QuestionLoop(client, new Tools(data), data, new QuestionLoop.Config(10, List.of(denyAll), CardTools.handlers(cs)));
-            List<ToolSpecs.Spec> specs = new ArrayList<>(ToolSpecs.all());
+            List<ToolSpecs.Spec> specs = new ArrayList<>(ToolSpecs.all(DataFiles.WINDOW_V1));
             specs.addAll(CardTools.SPECS);
             RunState st = Fixture.run("L01", "0", 350_000_000L, 0, "84");
             RunRecord rec = loop.start(Prompts.SYSTEM, specs, "?", st);

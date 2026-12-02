@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.data.Listing;
 import com.zipinfo.ai.model.AnthropicModelClient;
 import com.zipinfo.ai.model.FakeAnthropic;
@@ -113,7 +114,7 @@ class QuestionLoopTest {
                 M.createObjectNode().put("listing_evidence", "매물.가격").put("basis_evidence", "S1.기준"))), "tool_use", null));
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.toolUse("toolu_3", "submit_report", report())), "tool_use", null));
         QuestionLoop q = loop(10, List.of());
-        RunRecord rec = q.start(Prompts.SYSTEM, ToolSpecs.all(), "이 매물 가격이 주변보다 비싼가요?", listing());
+        RunRecord rec = q.start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "이 매물 가격이 주변보다 비싼가요?", listing());
         assertEquals(RunRecord.Outcome.SUBMITTED, rec.outcome());
         assertEquals("이 매물은 주변보다 3.7% 비쌉니다.", rec.answer());
         assertEquals(3, rec.turns());
@@ -170,7 +171,7 @@ class QuestionLoopTest {
         QuestionLoop q = loop(10, List.of());
         List<Map<String, Object>> seen = new ArrayList<>();
         q.record().onEvent(seen::add);
-        RunRecord rec = q.start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing());
+        RunRecord rec = q.start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing());
         assertEquals(RunRecord.Outcome.SUBMITTED, rec.outcome());
         assertEquals(rec.events(), seen);
         assertEquals(List.of("first_message", "response", "tool", "response", "tool", "response", "submit", "accepted"),
@@ -196,7 +197,7 @@ class QuestionLoopTest {
     void endTurnGetsOneNudgeThenFails() throws Exception {
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.text("비싼 편입니다")), "end_turn", null));
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.text("네")), "end_turn", null));
-        RunRecord rec = loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(), "비싼가요?", listing());
+        RunRecord rec = loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "비싼가요?", listing());
         assertEquals(RunRecord.Outcome.FAILED_NO_SUBMIT, rec.outcome());
         JsonNode msgs = api.requests.get(1).get("messages");
         assertEquals(Prompts.NUDGE, msgs.get(msgs.size() - 1).get("content").get(0).get("text").asText());
@@ -206,18 +207,18 @@ class QuestionLoopTest {
     @Test
     void stopReasons() throws Exception {
         api.then(FakeAnthropic.sse(List.of(), "refusal", M.createObjectNode().put("type", "refusal").put("category", "reasoning_extraction")));
-        assertEquals(RunRecord.Outcome.STOP_REASONING_EXTRACTION, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()).outcome());
+        assertEquals(RunRecord.Outcome.STOP_REASONING_EXTRACTION, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()).outcome());
         api.then(FakeAnthropic.sse(List.of(), "refusal", M.createObjectNode().put("type", "refusal").put("category", "cyber")));
-        assertEquals(RunRecord.Outcome.FAILED_REFUSAL, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()).outcome());
+        assertEquals(RunRecord.Outcome.FAILED_REFUSAL, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()).outcome());
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.text("…")), "max_tokens", null));
-        assertEquals(RunRecord.Outcome.FAILED_MAX_TOKENS, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()).outcome());
+        assertEquals(RunRecord.Outcome.FAILED_MAX_TOKENS, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()).outcome());
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.text("…")), "model_context_window_exceeded", null));
-        assertEquals(RunRecord.Outcome.FAILED_CONTEXT_WINDOW, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()).outcome());
+        assertEquals(RunRecord.Outcome.FAILED_CONTEXT_WINDOW, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()).outcome());
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.text("…")), "pause_turn", null));
-        assertEquals(RunRecord.Outcome.STOP_OTHER_STOP_REASON, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()).outcome());
+        assertEquals(RunRecord.Outcome.STOP_OTHER_STOP_REASON, loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()).outcome());
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.toolUse("t1", "trade_stats", statsInput())), "tool_use", null));
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.toolUse("t2", "trade_stats", statsInput())), "tool_use", null));
-        assertEquals(RunRecord.Outcome.FAILED_TURN_LIMIT, loop(2, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()).outcome());
+        assertEquals(RunRecord.Outcome.FAILED_TURN_LIMIT, loop(2, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()).outcome());
     }
 
     static ModelError.Category fail(FakeAnthropic api, QuestionLoopTest t, FakeAnthropic.Reply r) {
@@ -226,7 +227,7 @@ class QuestionLoopTest {
 
     static ModelError failure(FakeAnthropic api, QuestionLoopTest t, FakeAnthropic.Reply r) {
         api.then(r);
-        return assertThrows(ModelError.class, () -> t.loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()));
+        return assertThrows(ModelError.class, () -> t.loop(10, List.of()).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()));
     }
 
     @Test
@@ -250,14 +251,14 @@ class QuestionLoopTest {
         assertEquals(List.of(ModelError.Category.RETRY, "incomplete_stream"), List.of(cut.category(), cut.type()));
         api.then(FakeAnthropic.cut(ok, true));
         ModelError stall = assertThrows(ModelError.class,
-                () -> loop(10, List.of(), api.url(), Duration.ofSeconds(1)).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()));
+                () -> loop(10, List.of(), api.url(), Duration.ofSeconds(1)).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()));
         assertEquals(List.of(ModelError.Category.RETRY, "connection"), List.of(stall.category(), stall.type()));
         int closed;
         try (ServerSocket s = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             closed = s.getLocalPort();
         }
         ModelError refused = assertThrows(ModelError.class,
-                () -> loop(10, List.of(), "http://127.0.0.1:" + closed, Duration.ofSeconds(5)).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()));
+                () -> loop(10, List.of(), "http://127.0.0.1:" + closed, Duration.ofSeconds(5)).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()));
         assertEquals(List.of(ModelError.Category.RETRY, "connection"), List.of(refused.category(), refused.type()));
     }
 
@@ -269,7 +270,7 @@ class QuestionLoopTest {
                 M.createObjectNode().put("listing_evidence", "매물.가격").put("basis_evidence", "S1.기준"))), "tool_use", null));
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.toolUse("toolu_3", "submit_report", report())), "tool_use", null));
         QuestionLoop q = loop(3, List.of());
-        ModelError e = assertThrows(ModelError.class, () -> q.start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing()));
+        ModelError e = assertThrows(ModelError.class, () -> q.start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing()));
         assertEquals(ModelError.Category.RETRY, e.category());
         RunRecord rec = q.resume();
         assertEquals(RunRecord.Outcome.SUBMITTED, rec.outcome());
@@ -292,7 +293,7 @@ class QuestionLoopTest {
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.toolUse("toolu_3", "compare_prices",
                 M.createObjectNode().put("listing_evidence", "매물.가격").put("basis_evidence", "S1.기준"))), "tool_use", null));
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.toolUse("toolu_4", "submit_report", report())), "tool_use", null));
-        RunRecord rec = loop(10, List.of(deny)).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing());
+        RunRecord rec = loop(10, List.of(deny)).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing());
         assertEquals(RunRecord.Outcome.SUBMITTED, rec.outcome());
         JsonNode r1 = api.requests.get(1).get("messages").get(2).get("content").get(0);
         assertTrue(r1.get("is_error").asBoolean());
@@ -317,7 +318,7 @@ class QuestionLoopTest {
                 FakeAnthropic.toolUse("toolu_2", "submit_report", report())), "tool_use", null));
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.text("…")), "end_turn", null));
         api.then(FakeAnthropic.sse(List.of(FakeAnthropic.text("…")), "end_turn", null));
-        RunRecord rec = loop(10, hooks).start(Prompts.SYSTEM, ToolSpecs.all(), "?", listing());
+        RunRecord rec = loop(10, hooks).start(Prompts.SYSTEM, ToolSpecs.all(DataFiles.WINDOW_V1), "?", listing());
         assertEquals(RunRecord.Outcome.FAILED_NO_SUBMIT, rec.outcome());
         JsonNode results = api.requests.get(1).get("messages").get(2).get("content");
         for (JsonNode r : results) {

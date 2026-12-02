@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zipinfo.ai.cards.Cards;
+import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.data.History;
 import com.zipinfo.ai.data.Listing;
 import com.zipinfo.ai.reflex.IntentCheck;
@@ -51,7 +52,7 @@ class TemplatesCheckTest {
         JsonNode templates = new ObjectMapper().readTree(Files.readString(file, StandardCharsets.UTF_8)).get("templates");
         Cards cards = Cards.load(EXP.resolve("cards/v0"));
         IntentCheck check = new IntentCheck(IntentLists.load(EXP.resolve("intents/intent_lists_v0.json")),
-                History.load(EXP.resolve("frozen/codego/codego_history_v1.csv")).names(), cards);
+                History.load(EXP.resolve("frozen/codego/codego_history_v1.csv"), DataFiles.WINDOW_V1).names(), cards);
         Map<String, String> fields = new LinkedHashMap<>();
         for (String k : Listing.NINE) {
             fields.put(k, "0");

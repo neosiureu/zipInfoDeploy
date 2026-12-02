@@ -34,7 +34,7 @@ public record Setup(String system, List<ToolSpecs.Spec> specs, QuestionLoop.Conf
 
     public static Setup of(Variant v, DataSet data, Cards cards, IntentLists lists, Memory memory, int maxTurns) {
         String system = Prompts.SYSTEM;
-        List<ToolSpecs.Spec> specs = new ArrayList<>(ToolSpecs.all());
+        List<ToolSpecs.Spec> specs = new ArrayList<>(ToolSpecs.all(data.window()));
         Map<String, BiFunction<JsonNode, RunState, ToolResult>> extra = new LinkedHashMap<>();
         List<Hook> hooks = hooks(v.parts(), data, memory);
         Comparator<Card> order = v.parts().contains(Part.MEMORY) ? memory.cardOrder() : CardTools.ID_ORDER;

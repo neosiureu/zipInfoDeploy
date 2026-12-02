@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.loop.Prompts;
 import com.zipinfo.ai.model.AnthropicModelClient;
 import com.zipinfo.ai.model.ModelClient;
@@ -111,8 +112,8 @@ class RunnerTest {
             assertEquals("이 매물은 주변보다 3.7% 비쌉니다.", f.end().get("answer").asText());
             assertEquals("sig-1", f.responses().get(0).raw().get("content").get(0).get("signature").asText());
         }
-        assertEquals(ToolSpecs.all().size(), file("c01-q001-r1").header().get("tools").size());
-        assertTrue(file("c03-q001-r1").header().get("tools").size() > ToolSpecs.all().size());
+        assertEquals(ToolSpecs.all(DataFiles.WINDOW_V1).size(), file("c01-q001-r1").header().get("tools").size());
+        assertTrue(file("c03-q001-r1").header().get("tools").size() > ToolSpecs.all(DataFiles.WINDOW_V1).size());
         // 요청: 캐시 지점 둘(설정), 본시험 문항 글은 어디에도 없다
         assertEquals(6, api.requests.size());
         for (JsonNode r : api.requests) {

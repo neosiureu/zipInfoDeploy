@@ -1,7 +1,9 @@
 package com.zipinfo.ai.report;
 
 import com.zipinfo.ai.data.ValidityTable;
+import com.zipinfo.ai.data.Window;
 import com.zipinfo.ai.num.Q;
+import com.zipinfo.ai.tools.DataSet;
 import com.zipinfo.ai.tools.Evidence;
 import com.zipinfo.ai.tools.RunState;
 import com.zipinfo.ai.tools.StatsCall;
@@ -28,8 +30,8 @@ import java.util.stream.Collectors;
  * </ul>
  * v1에서 바뀐 것 둘(순서 11d). 어느 판인지는 하네스 설정 version이 정한다(v2 = 검사기 v2, experiment/prep score.checker_of).
  * <ul>
- * <li>PERIOD_WORD: 잠정 두 달 말도 받는다. 길이가 PROV_MONTHS(2)이고, 그 문장(자리표시자를 빈칸으로 바꾼 글을 . ! ? 줄바꿈으로 나눈 조각)에
- *     "잠정"이 있고, 기간이 잠정 달(PROV_FROM~PROV_TO)에 걸친 통계 claim이 있으면 받는다.</li>
+ * <li>PERIOD_WORD: 잠정 두 달 말도 받는다. 길이가 Window.PROV_MONTHS(2)이고, 그 문장(자리표시자를 빈칸으로 바꾼 글을 . ! ? 줄바꿈으로 나눈 조각)에
+ *     "잠정"이 있고, 기간이 창 값의 잠정 달(provFrom~provTo)에 걸친 통계 claim이 있으면 받는다.</li>
  * <li>DIRECTION_PLACE(새 코드): 방향 자리 바로 뒤 말이 갈래 표(afterKind)에 없다. 빈칸·탭 뒤의 문장부호는 끝으로 본다.</li>
  * </ul>
  * v2에서 바뀐 것(순서 12, 검사기 v3 = 하네스 설정 version v3): 채점의 답 전체 코드 셋을 같은 뜻으로 내서 ④가 막는다(reportCodes).
@@ -39,10 +41,6 @@ public final class Checker {
     static final Pattern PLACEHOLDER = KoText.PLACEHOLDER;
     static final Pattern TEXT = Pattern.compile(ToolSpecs.TEXT_PATTERN);
     static final Q MANWON = Q.of(10000);
-    /** 잠정 달(이 자료의 끝 두 달)과 그 길이. 통계 claim의 PROVISIONAL과 잠정 두 달 말(periodOk)이 같이 쓴다. */
-    static final String PROV_FROM = "202609";
-    static final String PROV_TO = "202610";
-    static final int PROV_MONTHS = 2;
     /** 방향 자리 바로 뒤 말의 갈래(순서 11b 설계 4판 5.2 표, experiment/prep/numerals.py after_kind와 같다). */
     static final String END_MARKS = ".,!?·()~-\n\r";
     static final List<String> AFTER_WORDS = List.of("입니다", "이다", "이고", "이며");
@@ -66,7 +64,10 @@ public final class Checker {
 
     private Checker() {}
 
-    public static List<Finding> check(Report r, RunState st, ValidityTable validity, String rendered) {
+    /** 대조. data에서 유효성 표(ZERO_INVALID)와 창 값(잠정 달, 실제 자료 층 1-②)을 쓴다. */
+    public static List<Finding> check(Report r, RunState st, DataSet data, String rendered) {
+        ValidityTable validity = data.validity();
+        Window window = data.window();
         List<Finding> out = new ArrayList<>();
         Set<String> slots = new HashSet<>();
         Set<String> diffSlots = new LinkedHashSet<>();
@@ -90,7 +91,7 @@ public final class Checker {
             if (n != null) {
                 lengths.add(n);
             }
-            anyProv |= prov(c.start(), c.end());
+            anyProv |= window.provisional(c.start(), c.end());
             Evidence e = st.find(c.evidence());
             if (e == null) {
                 out.add(new Finding(w, "EVIDENCE_MISSING", "근거 ID " + c.evidence() + "는 이 실행의 도구 결과나 매물에 없다"));
@@ -126,9 +127,9 @@ public final class Checker {
             if (c.sample() != call.sample()) {
                 out.add(new Finding(w, "SAMPLE", "표본 수는 근거 부르기의 것(" + call.sample() + "건)이어야 한다"));
             }
-            boolean prov = prov(c.start(), c.end());
+            boolean prov = window.provisional(c.start(), c.end());
             if (c.provisional() != prov) {
-                out.add(new Finding(w, "PROVISIONAL", prov ? "기간에 202609나 202610이 들면 잠정이다" : "기간에 202609·202610이 없으면 잠정이 아니다"));
+                out.add(new Finding(w, "PROVISIONAL", provisionalLine(prov, window)));
             }
         }
         for (int i = 0; i < r.values().size(); i++) {
@@ -337,14 +338,25 @@ public final class Checker {
         return out;
     }
 
-    /** 기간이 잠정 달에 걸치는가(글자 차례로 견준다). */
-    static boolean prov(String start, String end) {
-        return start.compareTo(PROV_TO) <= 0 && end.compareTo(PROV_FROM) >= 0;
+    /**
+     * PROVISIONAL 처방 글(④가 막으면 첫 처방으로 모델에 간다). 잠정 두 달은 창 값에서 받는다(실제 자료 층 1-②).
+     * 조사는 숫자의 끝소리(KoText.endSound: 숫자는 영·일·이·삼·사·오·육·칠·팔·구로 읽음)로 고른다. 받침이 없으면 나·가, 있으면 이나·이다.
+     * 재생 창이면 "기간에 202609나 202610이 들면 잠정이다"와 "기간에 202609·202610이 없으면 잠정이 아니다"로 전과 같다.
+     */
+    static String provisionalLine(boolean prov, Window window) {
+        String a = window.provFrom();
+        String b = window.provTo();
+        return prov ? "기간에 " + a + (vowelEnd(a) ? "나" : "이나") + " " + b + (vowelEnd(b) ? "가" : "이") + " 들면 잠정이다"
+                : "기간에 " + a + "·" + b + (vowelEnd(b) ? "가" : "이") + " 없으면 잠정이 아니다";
+    }
+
+    private static boolean vowelEnd(String s) {
+        return KoText.endSound(s) == 'v';
     }
 
     /**
      * 기간 말이 받아지는가(검사기 v2): 길이를 셀 수 있고, 같은 길이의 통계 claim이 있거나 잠정 두 달 말이다
-     * (길이 PROV_MONTHS, 그 문장에 "잠정", 잠정 달에 걸친 통계 claim이 있음). blanked는 자리표시자를 빈칸으로 바꾼 글이다.
+     * (길이 Window.PROV_MONTHS, 그 문장에 "잠정", 잠정 달에 걸친 통계 claim이 있음 = anyProv). blanked는 자리표시자를 빈칸으로 바꾼 글이다.
      */
     static boolean periodOk(NumeralsV1.Hit h, String blanked, Set<Integer> lengths, boolean anyProv) {
         if (h.months() == null) {
@@ -353,7 +365,7 @@ public final class Checker {
         if (lengths.contains(h.months())) {
             return true;
         }
-        return h.months() == PROV_MONTHS && anyProv && sentenceAt(blanked, h.start()).contains("잠정");
+        return h.months() == Window.PROV_MONTHS && anyProv && sentenceAt(blanked, h.start()).contains("잠정");
     }
 
     /** text에서 at 자리가 든 문장: 앞뒤의 가장 가까운 . ! ? 줄바꿈 사이(그 글자는 빼고). */

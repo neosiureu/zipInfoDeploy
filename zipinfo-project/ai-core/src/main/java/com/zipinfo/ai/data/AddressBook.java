@@ -9,8 +9,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** 주소 재생 표(설계안 5.3): 순서 2 freeze-juso가 얼린 juso_road_v1.csv. 얼린 검색어 밖은 SNAPSHOT_MISS다. */
-public final class AddressBook {
+/**
+ * 주소 재생 표(설계안 5.3): 순서 2 freeze-juso가 얼린 juso_road_v1.csv. 얼린 검색어 밖은 SNAPSHOT_MISS다.
+ * 주소 자리(AddressSource)의 재생 구현이다(실제 자료 층 1-②). 다 읽어 올린 뒤에는 읽기만 한다.
+ */
+public final class AddressBook implements AddressSource {
     public static final List<String> FIELDS = List.of("admCd", "zipNo", "roadAddrPart1", "siNm", "sggNm", "emdNm", "liNm",
             "mtYn", "lnbrMnnm", "lnbrSlno", "bdMgtSn");
     public static final List<String> HEADER;
@@ -65,6 +68,7 @@ public final class AddressBook {
     }
 
     /** 얼린 결과 목록. 얼리지 않은 검색어면 null. */
+    @Override
     public List<Map<String, String>> lookup(String query) {
         return frozen.get(clean(query));
     }

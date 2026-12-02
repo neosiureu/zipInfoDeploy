@@ -8,8 +8,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 거래 재생 저장소(설계안 5.1). (API, 코드, 달) 묶음마다 받은 건수와 다듬은 거래를 든다. 목록에 없는 묶음은 SNAPSHOT_MISS다. */
-public final class TradeStore {
+/**
+ * 거래 재생 저장소(설계안 5.1). (API, 코드, 달) 묶음마다 받은 건수와 다듬은 거래를 든다. 목록에 없는 묶음은 SNAPSHOT_MISS다.
+ * 거래 자리(TradeSource)의 재생 구현이다(실제 자료 층 1-②). 다 읽어 올린 뒤에는 읽기만 한다.
+ */
+public final class TradeStore implements TradeSource {
     public static final List<String> TRADE_HEADER = List.of("api", "resp", "ym", "page", "pos", "day", "deal",
             "complex_id", "cur10", "path", "jibun", "name", "area", "floor", "build_year", "amount", "deposit",
             "monthly_rent", "raw_umd");
@@ -57,10 +60,12 @@ public final class TradeStore {
     }
 
     /** 묶음이 스냅샷에 있으면 받은 건수(manifest totalCount), 없으면 null. */
+    @Override
     public Integer received(String api, String code, String ym) {
         return items.get(key(api, code, ym));
     }
 
+    @Override
     public List<Trade> trades(String api, String code, String ym) {
         return trades.getOrDefault(key(api, code, ym), List.of());
     }

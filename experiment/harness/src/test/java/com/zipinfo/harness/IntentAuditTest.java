@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.zipinfo.ai.cards.Card;
 import com.zipinfo.ai.cards.Cards;
+import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.data.History;
 import com.zipinfo.ai.data.Listing;
 import com.zipinfo.ai.reflex.IntentCheck;
@@ -180,7 +181,7 @@ class IntentAuditTest {
         JsonNode table = Json.M.readTree(Files.readString(cfile, StandardCharsets.UTF_8)).path("templates");
         JsonNode templates = Json.M.readTree(Files.readString(tfile, StandardCharsets.UTF_8)).path("templates");
         IntentLists v0 = IntentLists.load(exp.resolve("intents/intent_lists_v0.json"));
-        Set<String> names = History.load(exp.resolve("frozen/codego/codego_history_v1.csv")).names();
+        Set<String> names = History.load(exp.resolve("frozen/codego/codego_history_v1.csv"), DataFiles.WINDOW_V1).names();
         Cards cards = Cards.load(exp.resolve("cards/v0"));
         Map<String, Listing> listings = new LinkedHashMap<>();
         for (Listing l : Listing.load(lfile)) {

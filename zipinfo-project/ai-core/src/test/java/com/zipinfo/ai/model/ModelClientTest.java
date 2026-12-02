@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.tools.ToolSpecs;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -45,7 +46,7 @@ class ModelClientTest {
                 new CachePolicy(true, true, "1h"));
         for (CachePolicy c : policies) {
             api.then(FakeAnthropic.sse(List.of(FakeAnthropic.text("네")), "end_turn", null));
-            client(c).open("시스템 글", ToolSpecs.all()).send(List.of(new UserPart.Text("질문")));
+            client(c).open("시스템 글", ToolSpecs.all(DataFiles.WINDOW_V1)).send(List.of(new UserPart.Text("질문")));
         }
         JsonNode none = api.requests.get(0);
         JsonNode sys = api.requests.get(1);
@@ -92,7 +93,7 @@ class ModelClientTest {
         CachePolicy c = new CachePolicy(true, true, "5m");
         // 끊김 없는 실행
         replies.forEach(api::then);
-        ModelSession live = client(c).open("시스템 글", ToolSpecs.all());
+        ModelSession live = client(c).open("시스템 글", ToolSpecs.all(DataFiles.WINDOW_V1));
         List<ModelTurn> turns = new ArrayList<>();
         for (List<UserPart> parts : sent) {
             turns.add(live.send(parts));
@@ -101,7 +102,7 @@ class ModelClientTest {
                 turns.get(0).raw().get("usage").get("cache_creation").get("ephemeral_1h_input_tokens").asLong()));
         // 다른 프로세스: 앞 응답 둘은 기록(파일에 쓰고 다시 읽은 꼴)에서 되살리고, 셋째 요청만 API로 보낸다
         api.then(replies.get(2));
-        ModelSession again = client(c).open("시스템 글", ToolSpecs.all());
+        ModelSession again = client(c).open("시스템 글", ToolSpecs.all(DataFiles.WINDOW_V1));
         for (int i = 0; i < 2; i++) {
             JsonNode raw = M.readTree(M.writeValueAsString(turns.get(i).raw()));
             ModelTurn t = again.replay(sent.get(i), raw, turns.get(i).millis());

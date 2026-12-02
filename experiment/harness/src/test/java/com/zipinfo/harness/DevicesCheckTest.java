@@ -1,6 +1,8 @@
 package com.zipinfo.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -28,6 +30,7 @@ import com.zipinfo.ai.tools.DataSet;
 import com.zipinfo.ai.tools.RunState;
 import com.zipinfo.ai.tools.ToolResult;
 import com.zipinfo.ai.tools.Tools;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -48,11 +51,44 @@ import org.junit.jupiter.api.Test;
  * - (5b) ⓪의 목록 파일을 읽는다. 매물 75개의 이름·도로명주소 글은 질문 안에서 통째로 남는다(나누지 않고 분모에도 넣지 않음).
  * - (5b·5c) 판 설정대로 짜면 판마다 도구와 사슬이 맞다. ⑤가 든 판은 채우기 전의 빈 기억으로 짠다.
  * - (5c) ⑤의 기억 뽑기가 실제 유효성 표·도구 결과와 맞는다(memoryOnTheRealData).
+ * - (실제 자료 층 1-②) 재생 자료의 창 값이 묶음의 달과 맞는다(replayWindowOnTheRealData).
  * 자료 쪽은 순서 2 build·answers 결과와 얼린 매물 파일이 있을 때만 돈다.
  */
 class DevicesCheckTest {
     static final Path EXP = Path.of("..").toAbsolutePath().normalize();
     static final ObjectMapper M = new ObjectMapper();
+
+    /**
+     * 실제 자료 층 1-②: DataFiles.load가 재생 창(WINDOW_V1)을 넣고, 재생 묶음의 달이 모두 그 창 안이며, 묶음이 36달 × 시군구 28 × API 6을 꼭 채운다.
+     * 창 값이 재생 자료와 어긋나면(달 하나라도) 여기서 걸린다.
+     */
+    @Test
+    void replayWindowOnTheRealData() throws Exception {
+        Path bundles = EXP.resolve("prep/out/replay_bundles_v1.csv");
+        assumeTrue(Files.exists(bundles), "prep build 결과가 있을 때만 돈다");
+        DataSet data = DataFiles.load(EXP);
+        assertEquals(DataFiles.WINDOW_V1, data.window());
+        Set<String> keys = new TreeSet<>();
+        Set<String> months = new TreeSet<>();
+        Set<String> codes = new TreeSet<>();
+        Set<String> apis = new TreeSet<>();
+        List<String> lines = Files.readAllLines(bundles, StandardCharsets.UTF_8);
+        assertEquals("api,resp,ym,items,kept,dropped,unresolved", lines.get(0));
+        for (String l : lines.subList(1, lines.size())) {
+            String[] f = l.split(",", -1);
+            keys.add(f[0] + "|" + f[1] + "|" + f[2]);
+            apis.add(f[0]);
+            codes.add(f[1]);
+            months.add(f[2]);
+            assertTrue(data.window().covers(f[2]), l);
+            assertNotNull(data.trades().received(f[0], f[1], f[2]), l);
+        }
+        assertEquals(Tools.months(data.window().first(), data.window().last()), new ArrayList<>(months));
+        assertEquals(List.of(6048, 6048, 28, 6), List.of(lines.size() - 1, keys.size(), codes.size(), apis.size()));
+        System.out.println("창 값 검사: 재생 창 " + data.window().first() + "~" + data.window().last() + "(잠정 " + data.window().provFrom() + "·"
+                + data.window().provTo() + ", 이력 " + data.window().historyStart() + "~" + data.window().historyEnd() + "), 묶음 " + keys.size()
+                + "개가 " + months.size() + "달 × 시군구 " + codes.size() + " × API " + apis.size() + "을 채움");
+    }
 
     @Test
     void variantsFileIsTheTableOfTheDesign() throws Exception {
@@ -212,7 +248,7 @@ class DevicesCheckTest {
                 bad.add(m.key() + ": 도구에 없는 API");
                 continue;
             }
-            for (String ym : Tools.months(Tools.FIRST_MONTH, Tools.LAST_MONTH)) {
+            for (String ym : Tools.months(data.window().first(), data.window().last())) {
                 if (!data.validity().judge(m.area(), m.api(), ym, m.area()).valid()) {
                     bad.add(m.key() + " " + ym + ": 영역 코드가 무효");
                 }
@@ -274,7 +310,7 @@ class DevicesCheckTest {
         assumeTrue(Files.exists(out.resolve("listings_input_v1.json")) && Files.exists(history), "매물 입력과 이력 표가 있을 때만 돈다");
         IntentLists lists = IntentLists.load(EXP.resolve("intents/intent_lists_v0.json"));
         assertEquals("v0", lists.version());
-        Set<String> names = History.load(history).names();
+        Set<String> names = History.load(history, DataFiles.WINDOW_V1).names();
         IntentCheck check = new IntentCheck(lists, names, Cards.load(EXP.resolve("cards/v0")));
         List<String> bad = new ArrayList<>();
         int n = 0;

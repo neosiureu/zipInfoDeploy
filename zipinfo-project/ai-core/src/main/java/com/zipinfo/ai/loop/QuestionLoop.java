@@ -226,7 +226,7 @@ public final class QuestionLoop {
             return null;
         }
         String answer = Renderer.render(r, st);
-        List<Finding> findings = Checker.check(r, st, data.validity(), answer);
+        List<Finding> findings = Checker.check(r, st, data, answer);
         rec.add("submit", "input", c.input(), "rendered", answer, "findings", findings.stream().map(f -> f.where() + " " + f.code()).toList());
         Hook.Context ctx = new Hook.Context(st, c.name(), c.input(), r, findings);
         Hook.Decision d = firstReject(chain(Hook.Point.START, ctx), chain(Hook.Point.SUBMIT, ctx));

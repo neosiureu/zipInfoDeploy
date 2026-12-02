@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zipinfo.ai.data.DataFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -42,7 +43,7 @@ class RulesV2Test {
                     lengths.add(m);
                 }
                 if (a != null && b != null) {
-                    anyProv |= Checker.prov(a, b);
+                    anyProv |= DataFiles.WINDOW_V1.provisional(a, b);
                 }
             }
             String blanked = KoText.PLACEHOLDER.matcher(text).replaceAll(" ");

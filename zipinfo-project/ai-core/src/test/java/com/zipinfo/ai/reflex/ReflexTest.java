@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.zipinfo.ai.cards.Cards;
 import com.zipinfo.ai.data.AddressBook;
+import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.data.History;
 import com.zipinfo.ai.data.Listing;
 import com.zipinfo.ai.data.ListingMeta;
@@ -79,7 +80,7 @@ class ReflexTest {
         v.add("11680,apt_trade,202609,11680,0,1,,true_zero");
         write(dir.resolve("validity.csv"), v);
         small = new DataSet(TradeStore.load(dir.resolve("trades.csv"), dir.resolve("bundles.csv")), ValidityTable.load(dir.resolve("validity.csv")),
-                History.load(dir.resolve("history.csv")), AddressBook.empty());
+                History.load(dir.resolve("history.csv"), DataFiles.WINDOW_V1), AddressBook.empty(), DataFiles.WINDOW_V1);
         Path f = Files.createDirectory(dir.resolve("fixture"));
         fixture = Fixture.data(f);
     }
@@ -257,12 +258,12 @@ class ReflexTest {
         Cards cs = cards();
         Setup b0 = Setup.of(new Variant("c01", "B0", "m", Variant.CardMode.NONE, List.of()), small, cs, null, null, 12);
         assertEquals(Prompts.SYSTEM, b0.system());
-        assertEquals(ToolSpecs.all(), b0.specs());
+        assertEquals(ToolSpecs.all(DataFiles.WINDOW_V1), b0.specs());
         assertTrue(b0.config().hooks().isEmpty() && b0.config().extra().isEmpty());
         assertEquals(12, b0.config().maxTurns());
         Setup plus = Setup.of(new Variant("c02", "B0+", "m", Variant.CardMode.PROMPT, List.of()), small, cs, null, null, 12);
         assertEquals(Prompts.SYSTEM + "\n\n" + cs.fullText(), plus.system());
-        assertEquals(ToolSpecs.all(), plus.specs());
+        assertEquals(ToolSpecs.all(DataFiles.WINDOW_V1), plus.specs());
         assertTrue(plus.config().extra().isEmpty());
         Setup one = Setup.of(new Variant("c03", "①", "m", Variant.CardMode.TOOLS, List.of()), small, cs, null, null, 12);
         assertEquals(Prompts.SYSTEM, one.system());

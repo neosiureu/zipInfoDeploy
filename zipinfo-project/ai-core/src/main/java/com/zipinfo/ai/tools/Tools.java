@@ -21,8 +21,6 @@ import java.util.regex.Pattern;
 public final class Tools {
     public static final List<String> APIS = List.of("apt_rent", "apt_trade", "offi_rent", "offi_trade", "rh_rent", "rh_trade");
     public static final Set<String> DEALS = Set.of("매매", "전세", "월세");
-    public static final String FIRST_MONTH = "202311";
-    public static final String LAST_MONTH = "202610";
     /** 전환율 v0 = 5.0%(계획 3절, 설계안 9.3). */
     public static final Q RATE = Q.of(5, 100);
     private static final Q MANWON = Q.of(10000);
@@ -186,7 +184,7 @@ public final class Tools {
         }
         List<String> ms = months(start, end);
         for (String m : ms) {
-            if (m.compareTo(FIRST_MONTH) < 0 || m.compareTo(LAST_MONTH) > 0 || data.trades().received(api, code, m) == null) {
+            if (!data.window().covers(m) || data.trades().received(api, code, m) == null) {
                 throw new ToolError("SNAPSHOT_MISS", "스냅샷에 없는 부르기다: " + api + " " + code + " " + m);
             }
         }

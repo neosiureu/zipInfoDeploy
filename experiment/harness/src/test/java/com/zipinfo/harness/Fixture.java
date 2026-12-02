@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.zipinfo.ai.cards.Cards;
 import com.zipinfo.ai.data.AddressBook;
+import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.data.History;
 import com.zipinfo.ai.data.Listing;
 import com.zipinfo.ai.data.ListingMeta;
@@ -75,8 +76,8 @@ final class Fixture {
         write(dir.resolve("juso.csv"), String.join(",", AddressBook.HEADER),
                 "경기도 화성시 만세구 가로 1,1,1,T,1,4159110100,18000,경기도 화성시 만세구 가로 1,경기도,화성시 만세구,가동,,0,12,0,4159110100100120000000001");
         return new DataSet(TradeStore.load(dir.resolve("trades.csv"), dir.resolve("bundles.csv")),
-                ValidityTable.load(dir.resolve("validity.csv")), History.load(dir.resolve("history.csv")),
-                AddressBook.load(dir.resolve("juso.csv")));
+                ValidityTable.load(dir.resolve("validity.csv")), History.load(dir.resolve("history.csv"), DataFiles.WINDOW_V1),
+                AddressBook.load(dir.resolve("juso.csv")), DataFiles.WINDOW_V1);
     }
 
     static Listing listing(String key, long price) {

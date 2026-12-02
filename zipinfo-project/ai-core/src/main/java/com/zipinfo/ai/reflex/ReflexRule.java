@@ -55,7 +55,7 @@ public final class ReflexRule implements Hook {
         }
         List<String> months = Tools.months(start, end);
         for (String m : months) {
-            if (m.compareTo(Tools.FIRST_MONTH) < 0 || m.compareTo(Tools.LAST_MONTH) > 0 || data.trades().received(api, code, m) == null) {
+            if (!data.window().covers(m) || data.trades().received(api, code, m) == null) {
                 return Decision.PASS;
             }
         }

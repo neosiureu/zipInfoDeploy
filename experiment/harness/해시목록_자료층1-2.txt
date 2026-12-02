@@ -1,0 +1,38 @@
+# 실제 자료 층 1-② 커밋 해시목록 (2026-12-01). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# 엔진(ai-core)이 자료를 읽는 자리 셋(거래·주소·법정동 이력)을 인터페이스로 두고 지금 클래스를 재생 구현으로 삼았다. 날짜 상수 여섯을 창 값(Window) 하나로 모았다.
+# 재생 창(DataFiles.WINDOW_V1 = 202311~202610)이면 모델에 가는 글과 도구 결과·판정이 8820241과 같다. 요청 지문은 code 칸만 바뀐다.
+# 새 파일 일곱: ai-core TradeSource·AddressSource·HistorySource·Window와 시험 WindowTest·ProvisionalLineTest·SourcesTest.
+# 고친 파일 스물다섯: ai-core main 열하나(TradeStore·AddressBook·History·DataFiles·DataSet·Tools·ToolSpecs·Setup·ReflexRule·Checker·QuestionLoop), ai-core 시험 여덟, 하네스 시험 여섯.
+# 하네스 main·prep·설정·카드·잠금 파일·build.gradle은 1-① 커밋(트리 9999daeb) 그대로다.
+CB920C4C89BDCFA4D3BA64798D4016F9B2BB124A55EB9AA587B337D8A1ECD4FB  experiment/harness/src/test/java/com/zipinfo/harness/DevicesCheckTest.java
+7255B3D0F773823EAC277127CFE18009E9737BDEFDFF2243FADA4DE233064461  experiment/harness/src/test/java/com/zipinfo/harness/Fixture.java
+6614E0E6AA48B06A513C3557D31ECB5E58D128DBA8F947ADE3EDBBDB436AE28E  experiment/harness/src/test/java/com/zipinfo/harness/IntentAuditTest.java
+64592BC4BC0174D6805C1D027637EA706C8E8861918F798D4FA95B850ACF98A0  experiment/harness/src/test/java/com/zipinfo/harness/IntentClausesCheckTest.java
+8AA8DAAFFE9D4B6F10D83E986CCC25C17FAD9600342B11458243664DB0C882F3  experiment/harness/src/test/java/com/zipinfo/harness/RunnerTest.java
+D151D76848F70A2A3286E4204A4CE183E869423DDB6347A1DF22ED65F0E2D258  experiment/harness/src/test/java/com/zipinfo/harness/TemplatesCheckTest.java
+4238DD0EF9BCCB4B7047A1D7C22CA09885B6D96ADE367C298351F6A52944E188  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/AddressBook.java
+FB4CF812A430A94FF0000E364BB4AE450FAD3B2FAE829998BD68562D69A6D9AA  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/AddressSource.java
+86D3787FCA0D1C4AA2C253BD703D8164BFCB276D863EBD8A9AC9EE75132FAD9F  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/DataFiles.java
+069E54E4F7269624E19DE04A3387AF086C6B3CE50B1E95629D3956A48CCF1F0D  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/History.java
+7AC3B74B66C1822576FA22630892B66DA1D65A60C30B54392EF4E979C4AE280C  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/HistorySource.java
+794AD5D3AAF2D16E2F1A8E5FD051711D8A504719FA3C15760D2116A27F96B1E7  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/TradeSource.java
+C20DFDC7DD88B7028AF12541770EF04772D7AAFEAC4D1E9AE2A2C9CB3960B47F  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/TradeStore.java
+3A3FBB29E90D8B932166FE33DA7AEFF7FD525C45F8F857723E34E4B3656431FC  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/Window.java
+BCAE2F942FDE59B6EA0C9282720F07CEC3F359F0F36B5A4E333FD5BF5D9AB4EA  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/loop/QuestionLoop.java
+4B13A483C7A37D3BA850ACE7EC6DF3F2D21A0F23C60DD995B49DD8481048147B  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/reflex/ReflexRule.java
+170CE638110E1A4BD708A18C81BE1B2A43365C3FC0BB8FE2F6FA9B697F9FE788  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/reflex/Setup.java
+9DE763D0019E90B7581166B9932473FB644AB40DF2AA3061208A3D1B879842A0  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/report/Checker.java
+A1AF60D3557B9665C22930A4BAF4637B2BC9C0426215427BFA2D50CE58EB5C9B  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/tools/DataSet.java
+735ACB12EDCB6F8959C403BEEFDB31D1EF4CB28AF01838A11F04A17BC7DCE5D4  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/tools/ToolSpecs.java
+EE3E5E18A6BF831F505A4396D3CCDC265278BF7FD0A1CE6257CBAA3E6282C2F7  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/tools/Tools.java
+90B7A184DB2B22D9CDEBAAA72D970EB8A0EE6F3EA70A8354E0EFC121360F469B  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/cards/CardsTest.java
+25835B50DBE228466947B481CE55AB636E4F98672A5F27EF6B82B4438A6451EE  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/data/WindowTest.java
+C79050AE43CE5323A12D60B4A3E69D757A475889672909A455FDBD67C99E6F40  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/loop/QuestionLoopTest.java
+35EB59F7BD2970B19B3290C7830225BDEE204210FB457163F741A61BFE7FBFC6  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/model/ModelClientTest.java
+ACADACBBCDF39115ED7F63400AC0E52DB7B9C044C6538016923C778B95ABD9A5  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/reflex/ReflexTest.java
+720211F599EC45422F0E881164D8388B44AEA00E20AADA7A0C52EFCA7C6675CB  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/ProvisionalLineTest.java
+2673450C996A1828AF90952742A890F8F3A7AD377B7B409EEC9E255ABC9A791B  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/ReportTest.java
+1E80A328F95B91F4A8BD019E5FDCB218D313D3C6D00E8E1952CBD0AF780E6806  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/RulesV2Test.java
+11EA1D0F89FC29E64FD8459B9A2E4771FAE21A17CC7EE7636163CA6D966B65B9  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/tools/Fixture.java
+4D3933D9FAF9EB9B1EAE7B2BF373F8E56CF5617B6D954DBBC9AFA67AB5702A6B  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/tools/SourcesTest.java
+B2D4C037EFA750FDD39C5344580E9C862DE1C34695D985971FA841980FB29779  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/tools/ToolSpecsTest.java

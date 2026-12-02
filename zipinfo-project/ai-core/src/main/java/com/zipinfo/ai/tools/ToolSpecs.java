@@ -3,11 +3,13 @@ package com.zipinfo.ai.tools;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zipinfo.ai.data.Window;
 import java.util.List;
 
 /**
  * 모든 판이 같이 쓰는 도구 여섯의 이름·설명·strict 입력 스키마(설계안 6.1~6.3, 순서 3 메모 2·3절).
  * 설명에는 사고 과정을 적게 하는 말을 넣지 않는다(01 209줄). 기본 12달·잠정 규칙은 카드 5의 몫이라 넣지 않는다(6판 6.2).
+ * trade_stats 설명의 계약 월은 창 값으로 짓는다(실제 자료 층 1-②). 재생 창(DataFiles.WINDOW_V1)이면 전과 글자까지 같다.
  */
 public final class ToolSpecs {
     public record Spec(String name, String description, ObjectNode inputSchema) {}
@@ -63,13 +65,13 @@ public final class ToolSpecs {
         return n;
     }
 
-    public static List<Spec> all() {
+    public static List<Spec> all(Window window) {
         return List.of(
                 new Spec("search_address",
                         "도로명주소를 검색해 결과마다 도로명주소, 우편번호, 법정동코드(admCd), 시도·시군구·읍면동·리 이름, 산·본번·부번, 건물관리번호를 돌려준다. 결과마다 근거 ID(J1.1 꼴)가 붙는다.",
                         object("query", str("검색할 주소 글"))),
                 new Spec("trade_stats",
-                        "국토교통부 아파트·연립다세대·오피스텔 실거래 자료(계약 월 202311~202610)에서 한 시군구 코드의 거래를 골라 표본 수와 기준값을 돌려준다. "
+                        "국토교통부 아파트·연립다세대·오피스텔 실거래 자료(계약 월 " + window.first() + "~" + window.last() + ")에서 한 시군구 코드의 거래를 골라 표본 수와 기준값을 돌려준다. "
                                 + "api: apt 아파트, rh 연립다세대, offi 오피스텔 / trade 매매, rent 전세·월세. "
                                 + "dong을 쓰면 그 법정동만 고르고(리는 '읍면 리' 꼴), jibun까지 쓰면 그 지번만 고른다. 둘 다 빈 글이면 시군구 전체다. "
                                 + "기준값은 고른 거래마다 전용면적 ㎡당 금액을 내어 그 중앙값에 매물 전용면적을 곱한 값(만원)이다. 월세는 보증금·월세·환산 기준값을 낸다. "
