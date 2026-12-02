@@ -1,0 +1,11 @@
+갈래	자바 멈춤 글	prep build	clean_ref
+month_mismatch	계약 달이 받은 달과 다른	ReplayError	ReplayError
+cancel_month	해제 줄의 계약 달	통과	CancelMonth
+result_code	resultCode	ValueError	ValueError
+total_count	totalCount	ValueError	ValueError
+not_response	response가 아니다	ValueError	ValueError
+juso_missing	얼린 파일에 없는 검색어	FrozenError	FrozenError
+multi_source	후보가 둘 이상	MultiSource	MultiSource
+doctype	DOCTYPE이 든 쪽은 받지 않는다	통과	통과
+latin1	인코딩 선언이 UTF-8이 아니다	통과	통과
+two_tops	맨 위 폴더가 하나가 아니다	ValueError	ValueError

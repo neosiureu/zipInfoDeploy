@@ -1,0 +1,2 @@
+# 합성 원문과 그 기대 파일은 바이트로 댄다. 줄끝을 바꾸지 않는다(실제 자료 층 2단계).
+src/test/resources/fixture/** -text

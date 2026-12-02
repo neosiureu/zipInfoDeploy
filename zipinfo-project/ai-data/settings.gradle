@@ -1,0 +1,19 @@
+// Real-data layer (실제 자료 층 2단계): cleans raw MOLIT snapshot pages in Java with the same rules and bytes as
+// the Python prep build. Not part of the engine: ai-core's code fingerprint does not see this module.
+// Uses ai-core from this repository through includeBuild.
+// Repositories: Maven Central by default. A workspace that cannot reach Maven Central
+// passes -PaiDepsRepo=<folder m2 of the order-1 bundle> and builds with --offline.
+dependencyResolutionManagement {
+    repositories {
+        def offline = providers.gradleProperty('aiDepsRepo')
+        if (offline.present) {
+            maven { url = new File(offline.get()).toURI() }
+        } else {
+            mavenCentral()
+        }
+    }
+}
+
+rootProject.name = 'ai-data'
+
+includeBuild('../ai-core')
