@@ -1,5 +1,6 @@
 package com.zipinfo.harness;
 
+import com.anthropic.core.ObjectMappers;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -14,6 +15,12 @@ import java.util.TreeSet;
 /** 설정·문항·기록 파일을 읽고 쓰는 JSON. 소수는 BigDecimal로 읽는다(단가표). 칸을 엄격하게 본다. */
 final class Json {
     static final ObjectMapper M = new ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
+    /**
+     * 되살리기(이어 돌리기·verify)가 기록을 읽는 꼴. 응답을 처음 받을 때 SDK가 스트림을 읽은 꼴(SDK의 매퍼, 소수는 double)과 같다.
+     * M으로 읽으면 소수가 BigDecimal이 되고 끝의 0이 떨어져(12.0 → 12) 되살린 엔진이 다른 노드를 받고 대조도 어긋난다(실제 자료 층 1-① PC 결과).
+     * 읽기에만 쓴다. 설정을 바꾸지 않는다.
+     */
+    static final ObjectMapper REPLAY = ObjectMappers.jsonMapper();
 
     private Json() {}
 

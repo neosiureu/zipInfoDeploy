@@ -26,6 +26,7 @@ import java.util.Set;
  * <li>하네스의 사건: resume(이어 돌림), attempt(실패한 시도: 갈래·상태·type·기다린 시간), pause(멈춤과 까닭), end(끝난 꼴·턴·글).</li>
  * </ul>
  * 쓰다가 끊겨 마지막 줄이 덜 쓰였으면(줄 끝 LF가 없으면) 그 줄은 없는 것으로 본다(이어 돌릴 때는 잘라 낸다). 그 밖의 줄이 JSON이 아니면 멈춘다.
+ * 줄은 Json.M으로 읽는다. 되살리기(이어 돌리기·verify)는 같은 줄을 Json.REPLAY로 다시 읽은 replayEvents·replayResponses를 쓴다.
  */
 public final class RunFile {
     public static final Set<String> HARNESS = Set.of("run", "resume", "attempt", "pause", "end");
@@ -34,15 +35,18 @@ public final class RunFile {
     public record Recorded(JsonNode raw, long millis) {}
 
     private final List<JsonNode> lines;
+    /** lines와 같은 차례의 줄 글(되살리기가 다시 읽는다). */
+    private final List<String> texts;
 
-    private RunFile(List<JsonNode> lines) {
+    private RunFile(List<JsonNode> lines, List<String> texts) {
         this.lines = List.copyOf(lines);
+        this.texts = List.copyOf(texts);
     }
 
     /** cut이면 덜 쓰인 마지막 줄을 파일에서 잘라 낸다. 파일이 없으면 빈 기록이다. */
     public static RunFile read(Path p, boolean cut) throws IOException {
         if (!Files.exists(p)) {
-            return new RunFile(List.of());
+            return new RunFile(List.of(), List.of());
         }
         byte[] b = Files.readAllBytes(p);
         int end = b.length;
@@ -55,6 +59,7 @@ public final class RunFile {
             }
         }
         List<JsonNode> lines = new ArrayList<>();
+        List<String> texts = new ArrayList<>();
         String[] parts = new String(b, 0, end, StandardCharsets.UTF_8).split("\n");
         for (int i = 0; i < parts.length; i++) {
             if (parts[i].isEmpty()) {
@@ -62,6 +67,7 @@ public final class RunFile {
             }
             try {
                 lines.add(Json.M.readTree(parts[i]));
+                texts.add(parts[i]);
             } catch (IOException e) {
                 throw new IOException(p.getFileName() + "의 " + (i + 1) + "번째 줄이 JSON이 아니다", e);
             }
@@ -69,7 +75,7 @@ public final class RunFile {
         if (!lines.isEmpty() && !"run".equals(lines.get(0).path("type").asText())) {
             throw new IOException(p.getFileName() + "의 첫 줄이 머리(type run)가 아니다");
         }
-        return new RunFile(lines);
+        return new RunFile(lines, texts);
     }
 
     /** 머리. 빈 기록이면 null. */
@@ -101,6 +107,30 @@ public final class RunFile {
 
     public List<Recorded> responses() {
         return loopEvents().stream().filter(e -> "response".equals(e.path("type").asText()))
+                .map(e -> new Recorded(e.get("raw"), e.path("millis").asLong())).toList();
+    }
+
+    /**
+     * 되살리기(이어 돌리기·verify)가 대 보는 고리 사건. loopEvents()와 같은 사건을 같은 줄에서 Json.REPLAY로 다시 읽는다.
+     * 그래서 응답 원문과 도구 입력의 소수가 처음 받았을 때의 꼴(double) 그대로다.
+     */
+    public List<JsonNode> replayEvents() {
+        List<JsonNode> out = new ArrayList<>();
+        for (int i = 1; i < lines.size(); i++) {
+            if (!HARNESS.contains(lines.get(i).path("type").asText())) {
+                try {
+                    out.add(Json.REPLAY.readTree(texts.get(i)));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** 되살리기가 차례대로 되돌려 넣는 응답(replayEvents의 response). */
+    public List<Recorded> replayResponses() {
+        return replayEvents().stream().filter(e -> "response".equals(e.path("type").asText()))
                 .map(e -> new Recorded(e.get("raw"), e.path("millis").asLong())).toList();
     }
 

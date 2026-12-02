@@ -30,6 +30,9 @@ import java.util.stream.Collectors;
  *     이미 있으면 쓰지 않는다. 받는 검사에 걸리면 쓰지 않고 3으로 끝난다.</li>
  * <li>recheck: 실제 답 대조의 하네스 쪽(순서 12, Recheck). 그 단계 기록의 모든 제출에 검사기 v3의 세 코드를 걸어 기록 폴더의 recheck/java.tsv에 쓴다.
  *     설정과 기록만 읽는다(다른 입력 파일을 읽지 않고, plan.txt와 기록을 고치지 않는다). 파이썬 prep recheck가 댄다.</li>
+ * <li>verify: 기록 되살리기 대조(실제 자료 층 1단계 확인 2·3, Verify). 그 단계 기록마다 요청 지문의 칸을 지금 코드와 대 보고, 끝난 기록을 지금 코드로 되살려 댄다.
+ *     요청을 보내지 않고 키를 쓰지 않는다(보내려 하면 어긋남으로 적고, 주소도 PC 밖으로 나가지 않는 닫힌 자리다). 기록 폴더에는 쓰지 않는다.
+ *     결과는 기록 폴더 밖의 파일 하나(experiment 폴더에서 본 경로나 절대 경로)에 쓰고, 이미 있으면 쓰지 않는다. 화면에는 수만 낸다.</li>
  * </ul>
  * 끝 코드: 0 다 됨, 3 멈춤(run·judge의 멈춤과 나중에 이어서 모두, intent-audit의 받는 검사), 2 쓰는 법·설정·파일 읽기 오류.
  * 기록 폴더는 experiment/(files.out)/(stage)다. 찍는 글은 UTF-8이다.
@@ -47,12 +50,13 @@ public final class Main {
         return "쓰는 법: plan|run|summary|judge <설정 파일>  (예: plan settings/pilot_v0.json)\n"
                 + "        memory <설정 파일> <채울 판> <얼릴 파일>  (예: memory settings/pilot_v0.json c09 harness/frozen/memory_v0.json, 얼릴 파일은 experiment 폴더에서 본 경로)\n"
                 + "        intent-audit <설정 파일> <쓸 ⓪ 목록 파일>  (예: intent-audit settings/pilot_v0.json intents/intent_lists_v1.json, experiment 폴더에서 본 경로)\n"
-                + "        recheck <설정 파일>  (예: recheck settings/pilot3_v2.json, 그 단계 기록에 검사기 v3의 세 코드를 건다)";
+                + "        recheck <설정 파일>  (예: recheck settings/pilot3_v2.json, 그 단계 기록에 검사기 v3의 세 코드를 건다)\n"
+                + "        verify <설정 파일> <결과 파일>  (예: verify settings/main_v3.json C:/workspace/zipinfo_verify/base_main.tsv, 기록 폴더 밖, 이미 있으면 쓰지 않는다)";
     }
 
     static int run(String[] args, PrintStream out, Path experiment, String apiKey) throws Exception {
         boolean known = args.length == 2 && List.of("plan", "run", "summary", "judge", "recheck").contains(args[0]) || args.length == 4 && args[0].equals("memory")
-                || args.length == 3 && args[0].equals("intent-audit");
+                || args.length == 3 && List.of("intent-audit", "verify").contains(args[0]);
         if (!known) {
             out.println(usage());
             return 2;
@@ -97,6 +101,10 @@ public final class Main {
             }
             case "intent-audit" -> {
                 return IntentAudit.run(in, s, experiment, dir, args[2], out);
+            }
+            case "verify" -> {
+                Runner.Clients none = (ms, cache, timeout) -> new AnthropicModelClient(Verify.NO_KEY, Verify.NO_URL, ms, timeout, cache);
+                return Verify.run(in, s, dir, experiment.resolve(s.files().out()), experiment.resolve(args[2]), none, out);
             }
             case "judge" -> {
                 if (apiKey == null || apiKey.isBlank()) {

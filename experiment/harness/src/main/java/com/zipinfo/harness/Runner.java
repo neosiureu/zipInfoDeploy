@@ -315,8 +315,8 @@ public final class Runner {
                 m.put("replay_events", rf.loopEvents().size());
                 w.write(m);
             }
-            Replayer rp = new Replayer(rf.loopEvents(), w::write);
-            RunClient rc = new RunClient(liveClient(ms), rf.responses(), rp, control, s.retry(), w::write, s.prices(), v.model(), s.cache().ttl());
+            Replayer rp = new Replayer(rf.replayEvents(), w::write);
+            RunClient rc = new RunClient(liveClient(ms), rf.replayResponses(), rp, control, s.retry(), w::write, s.prices(), v.model(), s.cache().ttl());
             QuestionLoop loop = new QuestionLoop(rc, new Tools(in.data()), in.data(), setup.config());
             loop.record().onEvent(rp);
             String key = r.question().key();

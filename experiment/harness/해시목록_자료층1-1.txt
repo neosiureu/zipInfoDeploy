@@ -1,0 +1,14 @@
+# 실제 자료 층 1-① 커밋 해시목록 (고침판, 2026-12-02). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# 새 파일: 하네스 Verify(verify 명령: 기록마다 요청 지문의 칸을 지금 코드와 대고, 끝난 기록을 지금 코드로 되살려 댄다. 요청·키 없이, 기록 폴더에 쓰지 않는다), VerifyTest, ReplayNumbersTest.
+# 고친 파일: 하네스 Main(verify 명령과 쓰는 법)·Replayer(position, 되살린 사건을 Json.REPLAY로 읽어 댐)·Json(REPLAY: SDK와 같은 꼴로 읽기)·RunFile(replayEvents·replayResponses)·Runner(이어 돌리기가 그 둘을 씀)와 MainTest.
+# 고침(1-① PC 결과): 되살리기가 기록을 Json.M(소수 BigDecimal, 끝 0 뗌)으로 읽어 12.0이 12가 되던 결함. verify와 이어 돌리기가 같은 길로 함께 고쳐졌다.
+# ai-core·prep·설정·잠금 파일은 8820241 그대로다. 하네스 코드는 요청 지문에 들지 않는다(기록 머리의 harness_code에만 든다).
+C11347533B906572385F50AAAF228A3C24CD5F4DF13ED996A9BCFBBDEBE76BBE  experiment/harness/src/main/java/com/zipinfo/harness/Json.java
+87BAD250461148837BF069752144391C0A58994AEB5C806DF80771D5AD61F19D  experiment/harness/src/main/java/com/zipinfo/harness/Main.java
+A2A712041B33F007DCD6FDF6778CE07C7A89945B3930FF47BF39FF5C0377D38C  experiment/harness/src/main/java/com/zipinfo/harness/Replayer.java
+F9CBB85612756CB3A9A139B3D611E2C272923B561D925E1F132EC45BEFA468A4  experiment/harness/src/main/java/com/zipinfo/harness/RunFile.java
+547FB40E7E2D6C6292A144970D0F6C60A1A86DAB74A80CB6D5D12A76ADA24A88  experiment/harness/src/main/java/com/zipinfo/harness/Runner.java
+2505444EE07C2F1E7829DB51B2F58429390360C3EFA1C85C5E2EB035FA7A2B97  experiment/harness/src/main/java/com/zipinfo/harness/Verify.java
+F583493131F02CA6FD614ED853C5C1275281B6BECD9884E9CAC2BC0B42D72C2D  experiment/harness/src/test/java/com/zipinfo/harness/MainTest.java
+38F8B5FC2A853385E50EA73CC64D4EE7D192EB43F7E0A68A7508C0280E354D49  experiment/harness/src/test/java/com/zipinfo/harness/ReplayNumbersTest.java
+53A43EB4FD4DE408EF672ABA2CD3D3547A1DC36E2259E012B96ECC62E96816DD  experiment/harness/src/test/java/com/zipinfo/harness/VerifyTest.java
