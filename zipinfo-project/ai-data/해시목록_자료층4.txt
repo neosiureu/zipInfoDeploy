@@ -1,0 +1,14 @@
+# 실제 자료 층 4단계 커밋 해시목록 a판 (2026-12-03). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# 4단계: 두 판을 대는 읽기 전용 명령 diff(원문 항목 짝짓기, 다섯 파일 대기)를 ai-data에 더했다. run 작업은 끝 코드를 무시한다(갈래는 화면 글로 본다).
+# SnapshotZip에는 묶음 목록 함수 bundles() 하나만 더했다(다듬기는 쓰지 않는다). 받기·확인·다듬기·판 만들기 코드는 그대로다.
+# 해시목록_자료층2·3은 그 커밋의 기록이라 고치지 않는다. ai-core, 하네스, prep·picker·clean_ref의 .py, 얼린 파일은 바뀌지 않는다.
+873AC4E1EA7222CAEC860A7B4F1EC676F2E8D8DDC7F9FF75A23FB16037F77930  zipinfo-project/ai-data/build.gradle
+48A56E1259EB528DAE40A9492B2FF8BE6934B352C827BB71B37508E652A7FDE2  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/Main.java
+FCE042300343FA0BF44BBAE8CB5F538669075F313743B7AB12885E071E6FB9BA  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/diff/CsvRows.java
+08329D280F18FFB526DC637E09F037462B16CE89704105C5E6B01D7CB80BCFEF  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/diff/FileDiff.java
+5E57B7BB77DA6CEEFDEB015C08FE277C1FFD5DA540ABF54970E077F4C669810C  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/diff/RawDiff.java
+CE52EC8CD2C21B8BBF88B27687B927C75ACED5E9A75DC93E7889B3F388B42814  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/diff/Side.java
+F4CC8377A0B6D27D369DDCB4935DEC11E29190A35CE0401D09AED7B0630786F2  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/diff/VersionDiff.java
+0A427010676BA78179E2971DEEF7C68BF4C4E75E988F0BD7AE2D861E63552D52  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/raw/SnapshotZip.java
+0C90613F33CC5DF96F55427E8C5D7AC0FF8613FFB6CB19DDC1DBA891A4B09E7E  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/diff/RawDiffTest.java
+948CDF10F50FC034DF90029DAC802876C3D9D3DAE8037469163BCEB5215152FD  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/DiffTest.java

@@ -95,6 +95,17 @@ public final class SnapshotZip implements RawBundles, Closeable {
         return api + "|" + code + "|" + ym;
     }
 
+    /** zip 안에 쪽이 하나라도 있는 묶음 {api, 코드, 달}, 열쇠 글 차례로(4단계 diff가 쓴다). */
+    public List<String[]> bundles() {
+        List<String> keys = new ArrayList<>(pages.keySet());
+        keys.sort(null);
+        List<String[]> out = new ArrayList<>();
+        for (String k : keys) {
+            out.add(k.split("\\|", -1));
+        }
+        return out;
+    }
+
     @Override
     public int pageCount(String api, String code, String ym) {
         TreeMap<BigInteger, ZipEntry> p = pages.get(key(api, code, ym));

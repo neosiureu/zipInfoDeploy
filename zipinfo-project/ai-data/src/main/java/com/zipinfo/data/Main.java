@@ -2,6 +2,7 @@ package com.zipinfo.data;
 
 import com.zipinfo.data.clean.FrozenJibun;
 import com.zipinfo.data.clean.PyCsv;
+import com.zipinfo.data.diff.VersionDiff;
 import com.zipinfo.data.fetch.Http;
 import com.zipinfo.data.fetch.Molit;
 import com.zipinfo.data.juso.JusoClient;
@@ -50,6 +51,11 @@ import java.util.Map;
  *     {@code prune --root <자료 뿌리>}</li>
  * <li>{@code store --root <자료 뿌리> --experiment <폴더>}: 지금 판을 엔진처럼 열어 본다(읽기만). 순서 2 결과가 있으면 DataFiles.load와 댄다.</li>
  * </ul>
+ * <p>4단계(설계 a판 3절)</p>
+ * <ul>
+ * <li>{@code diff --root <자료 뿌리> --old <판 ID> --new <판 ID>}: 두 판의 원문과 다섯 파일을 댄다(판 폴더는 읽기만).
+ *     화면에는 수만, 값까지 든 것은 {@code <자료 뿌리>/diffs/}에 쓴다. 멈춘 make의 .part는 원문만 댄다.</li>
+ * </ul>
  * 시험만 쓰는 인자: {@code --molit-base <주소>}, {@code --juso-url <주소>}(가짜 서버).
  */
 public final class Main {
@@ -90,6 +96,10 @@ public final class Main {
                 }
                 case "list":
                     return Versions.list(new Root(Path.of(options(rest, "root").get("root"))), out);
+                case "diff": {
+                    Map<String, String> o = options(rest, "root", "old", "new");
+                    return VersionDiff.run(new Root(Path.of(o.get("root"))), o.get("old"), o.get("new"), out);
+                }
                 case "store": {
                     Map<String, String> o = options(rest, "root", "experiment");
                     return StoreCheck.run(new Root(Path.of(o.get("root"))), Path.of(o.get("experiment")), out);
@@ -123,7 +133,8 @@ public final class Main {
                     + " | make|probe --root <자료 뿌리> --codes <txt> --experiment <폴더>"
                     + " | import --root <자료 뿌리> --codes <txt> --experiment <폴더> --snap <zip>"
                     + " | list|release|prune --root <자료 뿌리> | use --root <자료 뿌리> --id <판 ID>"
-                    + " | store --root <자료 뿌리> --experiment <폴더>");
+                    + " | store --root <자료 뿌리> --experiment <폴더>"
+                    + " | diff --root <자료 뿌리> --old <판 ID> --new <판 ID>");
             return 2;
         } catch (Stop e) {
             out.println("멈춤: " + scrub(e.getMessage(), env));

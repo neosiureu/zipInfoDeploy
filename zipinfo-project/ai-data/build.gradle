@@ -28,6 +28,12 @@ application {
     mainClass = 'com.zipinfo.data.Main'
 }
 
+// 4단계: PC 순서는 run으로 make·store·diff를 돌리고, 끝 코드 대신 화면 글로 갈래를 본다.
+// 끝 코드가 0이 아니어도(make의 멈춤·이어받기, store의 다름) Gradle이 실패 글과 자바 경로를 덧붙이지 않게 한다.
+tasks.named('run') {
+    ignoreExitValue = true
+}
+
 tasks.named('test') {
     useJUnitPlatform()
     testLogging {
