@@ -1,6 +1,7 @@
 package com.zipinfo.data.diff;
 
 import com.zipinfo.data.Stop;
+import com.zipinfo.data.clean.PyText;
 import com.zipinfo.data.raw.RawBundles;
 import com.zipinfo.data.raw.SnapshotZip;
 import java.io.IOException;
@@ -8,6 +9,7 @@ import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +29,7 @@ import java.util.TreeSet;
  * <li>(3)은 남은 옛·새 항목 수의 곱이 {@link #PAIR_LIMIT}보다 크면 건너뛰고 그 묶음 수를 센다(칸 꼴이 통째로 바뀐 묶음에서
  *     오래 걸리지 않게). 건너뛴 묶음의 남은 항목은 옛에만·새에만으로 센다.</li>
  * <li>화면용 수에는 코드를 넣지 않는다. 코드와 값은 {@link Sink}(판 밖 파일)로만 간다.</li>
+ * <li>가르기(4-2 설계 a판 2.5)를 위해, 바라면 묶음마다 항목의 짝짓기 결과(갈래, 짝, 바뀐 칸, 해제 표시, 계약 칸 빔)를 남긴다.</li>
  * </ul>
  */
 public final class RawDiff {
@@ -63,6 +66,10 @@ public final class RawDiff {
         public final Map<String, Counts> byMonth = new TreeMap<>();
         /** 바뀐 칸 이름들(+로 이음) → 그렇게 바뀐 항목 수. */
         public final Map<String, Long> changedTags = new TreeMap<>();
+        /** API → (바뀐 칸 이름들 → 항목 수). */
+        public final Map<String, Map<String, Long>> changedTagsByApi = new TreeMap<>();
+        /** 묶음("api|code|ym") → 항목마다의 짝짓기 결과. keepItems일 때만 채운다. */
+        public final Map<String, Items> items = new java.util.HashMap<>();
         public long bundlesOld;
         public long bundlesNew;
         public long bundlesOnlyOld;
@@ -78,6 +85,62 @@ public final class RawDiff {
         public final Map<String, Set<String>> tagsNew = new TreeMap<>();
     }
 
+    /**
+     * 묶음 하나의 항목마다 짝짓기 결과(가르기의 '그 밖' 갈래에 쓴다). 항목 차례는 쪽 차례로 이은 것이고, 쪽 안 차례(pos)는
+     * 다듬기의 pos와 같다(0부터, 뺀 항목도 센다).
+     */
+    public static final class Items {
+        public static final int SAME = 0;
+        public static final int CHANGED = 1;
+        public static final int ONLY = 2;
+        public static final int KIND = 3;
+        /** cdealType이 O(다듬기와 같은 읽기). */
+        public static final int CANCELLED = 4;
+        /** contractType과 contractTerm이 둘 다 비거나 없다. */
+        public static final int NO_CONTRACT = 8;
+
+        final String[][] pages = new String[2][];
+        final int[][] starts = new int[2][];
+        final byte[][] flags = new byte[2][];
+        final int[][] partner = new int[2][];
+        final String[][] tags = new String[2][];
+
+        /** 쪽 번호와 쪽 안 차례로 항목 차례를 찾는다. 없으면 -1. side 0은 옛, 1은 새. */
+        public int index(int side, String page, int pos) {
+            String[] ps = pages[side];
+            for (int k = 0; k < ps.length; k++) {
+                if (ps[k].equals(page)) {
+                    int end = k + 1 < ps.length ? starts[side][k + 1] : flags[side].length;
+                    int at = starts[side][k] + pos;
+                    return pos >= 0 && at < end ? at : -1;
+                }
+            }
+            return -1;
+        }
+
+        public int kind(int side, int i) {
+            return flags[side][i] & KIND;
+        }
+
+        public boolean has(int side, int i, int flag) {
+            return (flags[side][i] & flag) != 0;
+        }
+
+        /** 짝의 차례(다른 쪽), 없으면 -1. */
+        public int partner(int side, int i) {
+            return partner[side][i];
+        }
+
+        /** 바뀐 칸 이름들(+로 이음). 바뀜이 아니면 null. */
+        public String tags(int side, int i) {
+            return tags[side] == null ? null : tags[side][i];
+        }
+
+        public int size(int side) {
+            return flags[side].length;
+        }
+    }
+
     /** 자세한 것을 받는 곳(판 밖 파일). 화면에는 가지 않는다. */
     public interface Sink {
         void bundle(String api, String code, String ym, Counts c) throws IOException;
@@ -87,11 +150,19 @@ public final class RawDiff {
                   Map<String, String> newItem) throws IOException;
     }
 
-    /** 묶음 하나의 짝짓기. pairs는 {옛 차례, 새 차례}. */
-    record Match(int same, List<int[]> pairs, List<Integer> onlyOld, List<Integer> onlyNew, boolean skipped) {}
+    /** 묶음 하나의 짝짓기. pairs는 {옛 차례, 새 차례}. partnerA·partnerB는 짝(같음이나 바뀜)의 차례, 없으면 -1. */
+    record Match(int same, List<int[]> pairs, List<Integer> onlyOld, List<Integer> onlyNew, boolean skipped, int[] partnerA,
+                 int[] partnerB) {}
 
     public static Result compare(Path oldZip, Path newZip, Sink sink, PrintStream progress) throws IOException {
+        return compare(oldZip, newZip, sink, progress, false);
+    }
+
+    /** keepItems면 묶음마다 항목의 짝짓기 결과를 {@link Result#items}에 남긴다. */
+    public static Result compare(Path oldZip, Path newZip, Sink sink, PrintStream progress, boolean keepItems)
+            throws IOException {
         Result r = new Result();
+        Map<String, String> interned = new HashMap<>();
         try (SnapshotZip a = new SnapshotZip(oldZip); SnapshotZip b = new SnapshotZip(newZip)) {
             TreeMap<String, String[]> keys = new TreeMap<>();
             Set<String> inA = new HashSet<>();
@@ -111,8 +182,10 @@ public final class RawDiff {
                 String[] k = e.getValue();
                 boolean hasA = inA.contains(e.getKey());
                 boolean hasB = inB.contains(e.getKey());
-                List<Map<String, String>> ia = hasA ? items(a, k, "옛") : List.of();
-                List<Map<String, String>> ib = hasB ? items(b, k, "새") : List.of();
+                Loaded la = hasA ? items(a, k, "옛") : Loaded.EMPTY;
+                Loaded lb = hasB ? items(b, k, "새") : Loaded.EMPTY;
+                List<Map<String, String>> ia = la.items();
+                List<Map<String, String>> ib = lb.items();
                 tags(r.tagsOld, k[0], ia);
                 tags(r.tagsNew, k[0], ib);
                 Match m = match(ia, ib, PAIR_LIMIT);
@@ -139,10 +212,23 @@ public final class RawDiff {
                 if (m.skipped()) {
                     r.pairSkipped++;
                 }
+                Items keep = keepItems ? new Items() : null;
+                if (keep != null) {
+                    fill(keep, 0, la, m.partnerA());
+                    fill(keep, 1, lb, m.partnerB());
+                }
                 for (int[] p : m.pairs()) {
-                    String t = String.join("+", changedTags(ia.get(p[0]), ib.get(p[1])));
+                    String t = interned.computeIfAbsent(String.join("+", changedTags(ia.get(p[0]), ib.get(p[1]))), x -> x);
                     r.changedTags.merge(t, 1L, Long::sum);
+                    r.changedTagsByApi.computeIfAbsent(k[0], x -> new TreeMap<>()).merge(t, 1L, Long::sum);
                     sink.item("바뀜", k[0], k[1], k[2], t, ia.get(p[0]), ib.get(p[1]));
+                    if (keep != null) {
+                        mark(keep, 0, p[0], t);
+                        mark(keep, 1, p[1], t);
+                    }
+                }
+                if (keep != null) {
+                    r.items.put(e.getKey(), keep);
                 }
                 for (int i : m.onlyOld()) {
                     sink.item("옛에만", k[0], k[1], k[2], "", ia.get(i), null);
@@ -165,17 +251,59 @@ public final class RawDiff {
         return r;
     }
 
+    /** 묶음의 항목(쪽 차례로 이음)과 쪽 번호, 그 쪽의 첫 항목 차례. */
+    record Loaded(List<Map<String, String>> items, String[] pages, int[] starts) {
+        static final Loaded EMPTY = new Loaded(List.of(), new String[0], new int[0]);
+    }
+
     /** 묶음의 항목, 쪽 차례대로. 쪽을 읽지 못하면 코드 없이 멈춘다(SnapshotZip의 글에는 zip 안 경로가 든다). */
-    private static List<Map<String, String>> items(SnapshotZip z, String[] k, String side) {
+    private static Loaded items(SnapshotZip z, String[] k, String side) {
         List<Map<String, String>> out = new ArrayList<>();
+        List<String> pages = new ArrayList<>();
+        List<Integer> starts = new ArrayList<>();
         try {
             for (RawBundles.Page p : z.pages(k[0], k[1], k[2])) {
+                pages.add(p.number().toString());
+                starts.add(out.size());
                 out.addAll(p.items());
             }
         } catch (Stop e) {
             throw new Stop(side + " 판 원문의 쪽을 읽지 못했다(" + k[0] + ", " + k[2] + ")");
         }
-        return out;
+        return new Loaded(out, pages.toArray(new String[0]), starts.stream().mapToInt(Integer::intValue).toArray());
+    }
+
+    /** 한쪽 항목의 갈래(같음·한쪽에만)와 짝, 해제 표시, 계약 칸 빔을 적는다. 바뀜은 {@link #mark}가 고친다. */
+    private static void fill(Items it, int side, Loaded l, int[] partner) {
+        int n = l.items().size();
+        it.pages[side] = l.pages();
+        it.starts[side] = l.starts();
+        it.partner[side] = partner;
+        byte[] f = new byte[n];
+        for (int i = 0; i < n; i++) {
+            Map<String, String> item = l.items().get(i);
+            int v = partner[i] >= 0 ? Items.SAME : Items.ONLY;
+            if (norm(item.get("cdealType")).equals("O")) {
+                v |= Items.CANCELLED;
+            }
+            if (norm(item.get("contractType")).isEmpty() && norm(item.get("contractTerm")).isEmpty()) {
+                v |= Items.NO_CONTRACT;
+            }
+            f[i] = (byte) v;
+        }
+        it.flags[side] = f;
+    }
+
+    private static void mark(Items it, int side, int i, String tags) {
+        it.flags[side][i] = (byte) ((it.flags[side][i] & ~Items.KIND) | Items.CHANGED);
+        if (it.tags[side] == null) {
+            it.tags[side] = new String[it.flags[side].length];
+        }
+        it.tags[side][i] = tags;
+    }
+
+    private static String norm(String v) {
+        return v == null ? "" : PyText.norm(v);
     }
 
     private static void tags(Map<String, Set<String>> into, String api, List<Map<String, String>> items) {
@@ -192,6 +320,10 @@ public final class RawDiff {
         int m = b.size();
         boolean[] doneA = new boolean[n];
         boolean[] usedB = new boolean[m];
+        int[] partnerA = new int[n];
+        int[] partnerB = new int[m];
+        Arrays.fill(partnerA, -1);
+        Arrays.fill(partnerB, -1);
         // (1) 똑같은 항목: 칸 차례를 무시한 글로 찾는다. 같은 글이 여럿이면 앞의 것부터 쓴다.
         Map<String, ArrayDeque<Integer>> byCanon = new HashMap<>();
         for (int j = 0; j < m; j++) {
@@ -201,8 +333,11 @@ public final class RawDiff {
         for (int i = 0; i < n; i++) {
             ArrayDeque<Integer> q = byCanon.get(canon(a.get(i)));
             if (q != null && !q.isEmpty()) {
-                usedB[q.poll()] = true;
+                int j = q.poll();
+                usedB[j] = true;
                 doneA[i] = true;
+                partnerA[i] = j;
+                partnerB[j] = i;
                 same++;
             }
         }
@@ -211,7 +346,7 @@ public final class RawDiff {
         List<Integer> leftA = left(doneA);
         List<Integer> leftB = left(usedB);
         if (!leftA.isEmpty() && !leftB.isEmpty()) {
-            pairOne(a, b, leftA, leftB, doneA, usedB, pairs);
+            pairOne(a, b, leftA, leftB, doneA, usedB, pairs, partnerA, partnerB);
         }
         // (3) 칸 둘만 다름: 남은 것끼리 하나하나 댄다(곱이 limit 이하일 때만).
         leftA = left(doneA);
@@ -226,6 +361,8 @@ public final class RawDiff {
                         if (!usedB[j] && differ(a.get(i), b.get(j), 2) <= 2) {
                             usedB[j] = true;
                             doneA[i] = true;
+                            partnerA[i] = j;
+                            partnerB[j] = i;
                             pairs.add(new int[] {i, j});
                             break;
                         }
@@ -233,11 +370,12 @@ public final class RawDiff {
                 }
             }
         }
-        return new Match(same, pairs, left(doneA), left(usedB), skipped);
+        return new Match(same, pairs, left(doneA), left(usedB), skipped, partnerA, partnerB);
     }
 
     private static void pairOne(List<Map<String, String>> a, List<Map<String, String>> b, List<Integer> leftA,
-                                List<Integer> leftB, boolean[] doneA, boolean[] usedB, List<int[]> pairs) {
+                                List<Integer> leftB, boolean[] doneA, boolean[] usedB, List<int[]> pairs, int[] partnerA,
+                                int[] partnerB) {
         TreeSet<String> all = new TreeSet<>();
         for (int i : leftA) {
             all.addAll(a.get(i).keySet());
@@ -280,6 +418,8 @@ public final class RawDiff {
             if (best >= 0) {
                 usedB[best] = true;
                 doneA[i] = true;
+                partnerA[i] = best;
+                partnerB[best] = i;
                 pairs.add(new int[] {i, best});
             }
         }

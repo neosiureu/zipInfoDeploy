@@ -24,6 +24,7 @@ import java.util.TreeSet;
  * {@code diff --root <자료 뿌리> --old <판 ID> --new <판 ID>}(4단계 설계 a판 3절): 두 판을 댄다. 판 폴더는 읽기만 한다.
  * <ul>
  * <li>다 만든 판이면 원문(raw.zip)과 다섯 파일을, 멈춘 make의 .part면 원문만 댄다. 읽은 바이트로 version.txt의 해시를 댄다.</li>
+ * <li>두 쪽이 다 만든 판이면 f판 4단계 가르기도 한다({@link Plan4}, 4-2 설계 a판 2절).</li>
  * <li>화면에는 수, 칸 이름, API 이름, 달, 판정 갈래만 낸다. 지역 코드·이름·주소·값은 내지 않는다.</li>
  * <li>값까지 든 자세한 것은 {@code <자료 뿌리>/diffs/<옛 ID>_<새 ID>/}에 쓴다(판 밖, 보내지 않는다). 다시 치면 새로 쓴다.</li>
  * <li>자료 뿌리 잠금(make.lock) 안에서 돈다: 보관 정리가 읽는 판을 줄이거나 지우지 않게.</li>
@@ -52,11 +53,14 @@ public final class VersionDiff {
             Files.createDirectories(part);
             RawDiff.Result raw;
             FileDiff.Result files = null;
+            Plan4.Result plan = null;
             int written;
             try (Details d = new Details(part)) {
-                raw = RawDiff.compare(a.raw, b.raw, d, out);
-                if (a.complete && b.complete) {
+                boolean both = a.complete && b.complete;
+                raw = RawDiff.compare(a.raw, b.raw, d, out, both);
+                if (both) {
                     files = FileDiff.compare(a, b, d);
+                    plan = Plan4.run(a, b, raw, d);
                 }
                 written = d.files();
             } catch (IOException | RuntimeException e) {
@@ -66,6 +70,9 @@ public final class VersionDiff {
             FileOps.deleteTree(detail);
             FileOps.retry(() -> Files.move(part, detail, StandardCopyOption.ATOMIC_MOVE));
             print(out, raw, files);
+            if (plan != null) {
+                Plan4.print(out, plan, files);
+            }
             out.println("자세한 것(값이 들어 있어 보내지 않는다): " + root.dir.relativize(detail).toString().replace('\\', '/')
                     + " 파일 " + written + "개");
             out.println("대 보기 끝");
@@ -83,6 +90,7 @@ public final class VersionDiff {
         out.println("[원문] 항목: 옛 " + t.oldItems + ", 새 " + t.newItems + " | 같음 " + t.same + ", 바뀜 " + t.changed + ", 옛에만 "
                 + t.onlyOld + ", 새에만 " + t.onlyNew);
         out.println("[원문] 바뀐 칸(항목 수, 많은 차례): " + topTags(r.changedTags));
+        out.println("[원문] 바뀐 칸 API마다: " + tagsByApi(r));
         out.println("[원문] 칸 둘 짝짓기를 건너뛴 묶음: " + r.pairSkipped);
         out.println("[원문] 칸 이름: " + tagLine(r));
         if (f == null) {
@@ -151,6 +159,28 @@ public final class VersionDiff {
     }
 
     private static String topTags(Map<String, Long> m) {
+        return topTags(m, TOP_TAGS);
+    }
+
+    /** API마다 바뀐 칸(많은 차례로 여덟까지). 받는 차례. */
+    private static String tagsByApi(RawDiff.Result r) {
+        List<String> parts = new ArrayList<>();
+        Set<String> all = new TreeSet<>(r.changedTagsByApi.keySet());
+        List<String> order = new ArrayList<>();
+        for (String a : Cleaner.APIS) {
+            if (all.remove(a)) {
+                order.add(a);
+            }
+        }
+        order.addAll(all);
+        for (String api : order) {
+            parts.add(api + "(" + topTags(r.changedTagsByApi.get(api), 8) + ")");
+        }
+        return parts.isEmpty() ? "없음" : String.join(" | ", parts);
+    }
+
+    /** 많은 차례로 limit개, 나머지는 "그 밖 n가지 m"으로. */
+    static String topTags(Map<String, Long> m, int limit) {
         if (m.isEmpty()) {
             return "없음";
         }
@@ -159,14 +189,14 @@ public final class VersionDiff {
         StringBuilder b = new StringBuilder();
         long rest = 0;
         for (int i = 0; i < e.size(); i++) {
-            if (i < TOP_TAGS) {
+            if (i < limit) {
                 b.append(i == 0 ? "" : ", ").append(e.get(i).getKey()).append(' ').append(e.get(i).getValue());
             } else {
                 rest += e.get(i).getValue();
             }
         }
-        if (e.size() > TOP_TAGS) {
-            b.append(", 그 밖 ").append(e.size() - TOP_TAGS).append("가지 ").append(rest);
+        if (e.size() > limit) {
+            b.append(", 그 밖 ").append(e.size() - limit).append("가지 ").append(rest);
         }
         return b.toString();
     }
@@ -222,7 +252,9 @@ public final class VersionDiff {
                 "cancels", "kind\t" + String.join("\t", Cleaner.CANCEL_HEADER),
                 "bundles", "kind\tapi\tresp\tym\t(옛·새) items\tkept\tdropped\tunresolved",
                 "validity", "kind\tarea\tapi\tym\tcode\t(옛·새) count\tvalid\tprescription\tcase",
-                "summary", "kind\tname\told\tnew");
+                "summary", "kind\tname\told\tnew",
+                "plan4", "side\tclass\tday_or_pair\traw\traw_tags\tbranch\tno_contract\tapi\tresp\tym\tpage\tpos\tday\tdeal"
+                        + "\tcomplex_id\tcur10\tpath\tjibun\tname\tarea\tfloor\tbuild_year\tamount\tdeposit\tmonthly_rent\traw_umd");
         private final Path dir;
         private final Map<String, BufferedWriter> open = new LinkedHashMap<>();
 

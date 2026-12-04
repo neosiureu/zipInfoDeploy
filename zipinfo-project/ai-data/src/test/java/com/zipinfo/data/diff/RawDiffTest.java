@@ -1,5 +1,6 @@
 package com.zipinfo.data.diff;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -64,6 +65,8 @@ class RawDiffTest {
         assertTrue(m.pairs().isEmpty());
         assertEquals(List.of(1), m.onlyOld(), "두 번째 E는 옛에만");
         assertEquals(List.of(2), m.onlyNew(), "두 번째 F는 새에만");
+        assertArrayEquals(new int[] {0, -1, 1}, m.partnerA(), "같은 것끼리도 짝을 남긴다(앞의 것부터)");
+        assertArrayEquals(new int[] {0, 2, -1}, m.partnerB());
     }
 
     @Test
@@ -82,6 +85,9 @@ class RawDiffTest {
         assertEquals(List.of("0-0", "3-3", "1-1"), pairs(m), "칸 하나짜리(a, d)를 먼저, 칸 둘짜리(b)를 그다음에 짝짓는다");
         assertEquals(List.of(2), m.onlyOld());
         assertEquals(List.of(2), m.onlyNew());
+        // 가르기(4-2)에 쓰는 짝: 같음·칸 하나·칸 둘 모두 서로를 가리키고, 짝 없는 것은 -1
+        assertArrayEquals(new int[] {0, 1, -1, 3}, m.partnerA());
+        assertArrayEquals(new int[] {0, 1, -1, 3}, m.partnerB());
         assertEquals(List.of("rgstDate"), RawDiff.changedTags(a, fresh.get(0)));
         assertEquals(List.of("cdealDay", "cdealType"), RawDiff.changedTags(b, fresh.get(1)));
         assertEquals(List.of("rgstDate"), RawDiff.changedTags(dOld, d), "없던 칸이 생긴 것도 바뀐 칸이다");

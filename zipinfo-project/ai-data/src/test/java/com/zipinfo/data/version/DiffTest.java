@@ -165,7 +165,11 @@ class DiffTest {
             assertTrue(s.contains("\n202505 3 2 1 0 2 1 | 2 1 | 0 0 | 3 | 4\n"), s);
             assertTrue(s.contains("\n202311 0 0 0 0 0 0 | 0 0 | 0 0 | 0 | 0\n"), s);
             assertTrue(s.contains("\napt_trade 4 4 1 2 1 1 | 2 1 | 0 1 | 2 | 0\n"), s);
-            assertTrue(s.endsWith("자세한 것(값이 들어 있어 보내지 않는다): diffs/" + v1 + "_" + v2 + " 파일 7개\n대 보기 끝\n"), s);
+            // 가르기(4-2): 셈 대기가 모두 맞고, 자세한 것에 plan4.tsv가 더해진다
+            assertTrue(s.contains("\n[가르기] 셈 대기: API마다 두 식 맞음, 같음 − 다듬은 칸 다름 = replay_trades 같음 맞음, 해제 + 정정 + 그 밖 빠짐"
+                    + " + 다듬은 칸 다름 = 옛에만 맞음, 정정 + 늦은 신고 + 그 밖 더해짐 + 다듬은 칸 다름 = 새에만 맞음, 새로 생긴 해제 줄 = cancels"
+                    + " 새에만 맞음\n"), s);
+            assertTrue(s.endsWith("자세한 것(값이 들어 있어 보내지 않는다): diffs/" + v1 + "_" + v2 + " 파일 8개\n대 보기 끝\n"), s);
             // 판 폴더는 그대로이고, 자세한 것은 판 밖에 있다(코드와 값이 든다)
             assertEquals(before1, snapshot(lab.root.version(v1)));
             assertEquals(before2, snapshot(lab.root.version(v2)));

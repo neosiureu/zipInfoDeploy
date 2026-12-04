@@ -29,7 +29,7 @@ final class Lab implements AutoCloseable {
     final Path history;
     final FakeMolit molit;
     final FakeJuso juso;
-    final TestClock clock = TestClock.kst3am();
+    final TestClock clock;
     final ByteArrayOutputStream screen = new ByteArrayOutputStream();
     final Root root;
     final Map<String, TreeMap<Integer, byte[]>> pages;
@@ -39,6 +39,12 @@ final class Lab implements AutoCloseable {
     Duration maxTime = Duration.ofHours(3);
 
     Lab(Path tmp, Path fixture, Path history) throws IOException {
+        this(tmp, fixture, history, TestClock.kst3am());
+    }
+
+    /** 시계를 정해 둔 실험대(받은 시각이 다른 판이 필요할 때). */
+    Lab(Path tmp, Path fixture, Path history, TestClock clock) throws IOException {
+        this.clock = clock;
         this.tmp = tmp;
         this.fixture = fixture;
         this.history = history;
@@ -51,6 +57,11 @@ final class Lab implements AutoCloseable {
     static Lab b(Path tmp) throws IOException {
         Path b = FIXTURE.resolve("b");
         return new Lab(tmp, b, b.resolve("history.csv"));
+    }
+
+    static Lab b(Path tmp, TestClock clock) throws IOException {
+        Path b = FIXTURE.resolve("b");
+        return new Lab(tmp, b, b.resolve("history.csv"), clock);
     }
 
     VersionMaker.Settings settings() {

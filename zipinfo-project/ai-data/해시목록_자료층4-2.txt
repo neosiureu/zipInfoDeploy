@@ -1,0 +1,12 @@
+# 실제 자료 층 4-2 커밋 해시목록 a판 (2026-12-04). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# 4-2: diff에 f판 4단계 가르기(같음·해제·정정·늦은 신고·그 밖), 멈출 곳(202607까지 0.1%), 바뀐 몫, 그 밖 갈래 셈, plan4.tsv를 더했다.
+# RawDiff는 항목마다 짝짓기 결과(짝, 바뀐 칸, 해제 표시, 계약 칸 빔)를 남기고 API마다 바뀐 칸을 센다. 짝짓기 규칙과 4단계 화면 줄은 그대로다.
+# 해시목록_자료층2·3·4는 그 커밋의 기록이라 고치지 않는다. 받기·확인·다듬기·판 만들기, ai-core, 하네스, 파이썬, 얼린 파일은 바뀌지 않는다.
+2F7E5B0FF1643280D85E09D0C6502814BCE688732933D9170CE03A86DC358B71  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/diff/Plan4.java
+3419A56825E2559771E59B7B82922838F2D00B7852DEFA000C2EB96151A50A0F  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/diff/RawDiff.java
+8FAFD9089679C6F9AC57141CF79C650D8497B68BE791445D732B23CAC584015F  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/diff/VersionDiff.java
+1EF6E6469A52D95F9A6BBC28800213F82C26908533571B7FD3092DB88D111CAD  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/diff/Plan4Test.java
+7A0FFDEABA5B9EDD706327DE4F2BD80AD1F4D118190A1A64DAE0AE75834A77EE  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/diff/RawDiffTest.java
+829C90CB6617D055B7B74978767D156AF2BEED4E9447B930F656D72D28B15298  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/DiffTest.java
+1231192FD34A0372C734C35BC09D0BBE32CC6A6EC4031136EE8A40BCAAD5DC9F  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/Lab.java
+12EE9D7A54E22A5CE8E7DABD9F0FA6508F0D5B7153D7A15E954E99AE3A3BEC28  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/Plan4LabTest.java
