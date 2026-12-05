@@ -1,13 +1,16 @@
 package com.zipinfo.data;
 
+import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.data.clean.FrozenJibun;
 import com.zipinfo.data.clean.PyCsv;
 import com.zipinfo.data.diff.VersionDiff;
 import com.zipinfo.data.fetch.Http;
 import com.zipinfo.data.fetch.Molit;
+import com.zipinfo.data.history.CodegoClient;
 import com.zipinfo.data.juso.JusoClient;
 import com.zipinfo.data.replay.Build;
 import com.zipinfo.data.replay.ReplayBuild;
+import com.zipinfo.data.version.HistoryCheck;
 import com.zipinfo.data.version.Probe;
 import com.zipinfo.data.version.Root;
 import com.zipinfo.data.version.RootLock;
@@ -56,7 +59,13 @@ import java.util.Map;
  * <li>{@code diff --root <자료 뿌리> --old <판 ID> --new <판 ID>}: 두 판의 원문과 다섯 파일을 댄다(판 폴더는 읽기만).
  *     화면에는 수만, 값까지 든 것은 {@code <자료 뿌리>/diffs/}에 쓴다. 멈춘 make의 .part는 원문만 댄다.</li>
  * </ul>
- * 시험만 쓰는 인자: {@code --molit-base <주소>}, {@code --juso-url <주소>}(가짜 서버).
+ * <p>5단계(설계 d판 4절)</p>
+ * <ul>
+ * <li>{@code history-check --root <자료 뿌리> --experiment <폴더>}: 법정동 이력을 한 번 확인한다(code.go.kr 쪽을 얼린 쪽과 같은
+ *     조건으로 받아 얼린 이력 표와 바이트로 댄다). 같으면 0, 다르면 1, 못 받으면 3. make도 새 판의 창 끝날이 확인한 날보다
+ *     뒤면 받기 전에 같은 확인을 한다.</li>
+ * </ul>
+ * 시험만 쓰는 인자: {@code --molit-base <주소>}, {@code --juso-url <주소>}, {@code --codego-base <주소>}(가짜 서버).
  */
 public final class Main {
     private Main() {}
@@ -94,6 +103,8 @@ public final class Main {
                     VersionMaker.Settings st = settings(o, out, env);
                     return Probe.run(st.root, st.codes, st.roadSeed, st.clock, st.molit, st.juso, out);
                 }
+                case "history-check":
+                    return HistoryCheck.command(settings(options(rest, "root", "experiment"), out, env));
                 case "list":
                     return Versions.list(new Root(Path.of(options(rest, "root").get("root"))), out);
                 case "diff": {
@@ -134,7 +145,8 @@ public final class Main {
                     + " | import --root <자료 뿌리> --codes <txt> --experiment <폴더> --snap <zip>"
                     + " | list|release|prune --root <자료 뿌리> | use --root <자료 뿌리> --id <판 ID>"
                     + " | store --root <자료 뿌리> --experiment <폴더>"
-                    + " | diff --root <자료 뿌리> --old <판 ID> --new <판 ID>");
+                    + " | diff --root <자료 뿌리> --old <판 ID> --new <판 ID>"
+                    + " | history-check --root <자료 뿌리> --experiment <폴더>");
             return 2;
         } catch (Stop e) {
             out.println("멈춤: " + scrub(e.getMessage(), env));
@@ -176,7 +188,7 @@ public final class Main {
     static VersionMaker.Settings settings(Map<String, String> o, PrintStream out, Map<String, String> env) {
         VersionMaker.Settings s = new VersionMaker.Settings().experiment(Path.of(o.get("experiment")));
         s.root = new Root(Path.of(o.get("root")));
-        s.codes = Path.of(o.get("codes"));
+        s.codes = o.containsKey("codes") ? Path.of(o.get("codes")) : null;
         s.out = out;
         s.clock = Clock.systemUTC();
         String molitBase = o.getOrDefault("molit-base", Molit.DEFAULT_BASE);
@@ -186,6 +198,9 @@ public final class Main {
                 env.get(Molit.KEY_ENV), Molit.RETRY_WAITS, sleeper);
         s.juso = hook -> new JusoClient(new Http(Duration.ofSeconds(10), Duration.ofSeconds(30)), jusoUrl,
                 env.get(JusoClient.KEY_ENV), List.of(2, 5), sleeper, hook);
+        String codegoBase = o.getOrDefault("codego-base", CodegoClient.DEFAULT_BASE);
+        s.codego = () -> new CodegoClient(new Http(Duration.ofSeconds(10), Duration.ofSeconds(60)), codegoBase,
+                CodegoClient.RETRY_WAITS, sleeper)::page;
         return s;
     }
 
@@ -193,7 +208,7 @@ public final class Main {
         return new VersionMaker(settings(o, out, env));
     }
 
-    private static final List<String> OPTIONAL = List.of("molit-base", "juso-url");
+    private static final List<String> OPTIONAL = List.of("molit-base", "juso-url", "codego-base");
 
     private static Map<String, String> options(String[] a, String... need) {
         Map<String, String> m = new LinkedHashMap<>();
@@ -229,8 +244,8 @@ public final class Main {
             throw new Stop("앞서 멈춘 build의 " + part.getFileName() + " 폴더가 남아 있다(지운 뒤 다시 친다)");
         }
         Path jusoFile = Path.of(o.get("juso"));
-        ReplayBuild.Counts c = Build.run(Path.of(o.get("snap")), Path.of(o.get("codes")), Path.of(o.get("listings")),
-                Path.of(o.get("history")), () -> FrozenJibun.load(jusoFile), jusoFile, part);
+        ReplayBuild.Counts c = Build.run(Path.of(o.get("snap")), DataFiles.WINDOW_V1, Path.of(o.get("codes")),
+                Path.of(o.get("listings")), Path.of(o.get("history")), () -> FrozenJibun.load(jusoFile), jusoFile, part);
         try {
             retry(() -> Files.move(part, dir, StandardCopyOption.ATOMIC_MOVE));
         } catch (IOException | RuntimeException e) {

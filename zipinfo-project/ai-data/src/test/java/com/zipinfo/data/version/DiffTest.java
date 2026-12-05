@@ -163,7 +163,7 @@ class DiffTest {
             assertTrue(s.contains("[달마다] 원문(옛 새 같음 바뀜 옛에만 새에만) | 거래(옛에만 새에만) | 해제(옛에만 새에만) | 다른 묶음 | 판정 바뀐 유효성 줄\n"), s);
             assertTrue(s.contains("\n202503 6 7 3 2 1 2 | 2 2 | 0 1 | 1 | 0\n"), s);
             assertTrue(s.contains("\n202505 3 2 1 0 2 1 | 2 1 | 0 0 | 3 | 4\n"), s);
-            assertTrue(s.contains("\n202311 0 0 0 0 0 0 | 0 0 | 0 0 | 0 | 0\n"), s);
+            assertTrue(s.contains("\n202312 0 0 0 0 0 0 | 0 0 | 0 0 | 0 | 0\n"), s);
             assertTrue(s.contains("\napt_trade 4 4 1 2 1 1 | 2 1 | 0 1 | 2 | 0\n"), s);
             // 가르기(4-2): 셈 대기가 모두 맞고, 자세한 것에 plan4.tsv가 더해진다
             assertTrue(s.contains("\n[가르기] 셈 대기: API마다 두 식 맞음, 같음 − 다듬은 칸 다름 = replay_trades 같음 맞음, 해제 + 정정 + 그 밖 빠짐"

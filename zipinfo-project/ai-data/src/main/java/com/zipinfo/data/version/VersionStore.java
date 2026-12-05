@@ -6,6 +6,7 @@ import com.zipinfo.ai.data.Hashes;
 import com.zipinfo.ai.data.History;
 import com.zipinfo.ai.data.TradeStore;
 import com.zipinfo.ai.data.ValidityTable;
+import com.zipinfo.ai.data.Window;
 import com.zipinfo.ai.tools.DataSet;
 import com.zipinfo.data.replay.ReplayBuild;
 import java.io.IOException;
@@ -20,7 +21,7 @@ import java.util.function.Consumer;
 /**
  * 엔진이 판을 쓰는 자리(3단계 설계 b판 2.3, 상대 b판 검토).
  * <ul>
- * <li>ai-core의 공개 함수를 그대로 부른다: TradeStore.load, ValidityTable.load, History.load(창 WINDOW_V1).
+ * <li>ai-core의 공개 함수를 그대로 부른다: TradeStore.load, ValidityTable.load, History.load(그 판 version.txt의 창, 5단계 d판 3절).
  *     주소는 넘겨받은 것(7번 전까지는 얼린 juso_road_v1.csv의 AddressBook)이다. DataFiles.load와 같은 길이다.</li>
  * <li>열 때 다섯 파일을 version.txt의 해시와, 이력을 HISTORY_SHA256과 댄다. 다르면 열지 않는다.</li>
  * <li>질문 하나가 시작할 때 {@link #pin()}으로 (판 ID, DataSet)을 받아 끝까지 쓴다. 판이 바뀌어도 돌던 질문은 옛 것을 쓴다.</li>
@@ -124,9 +125,9 @@ public final class VersionStore implements AutoCloseable {
         }
         info.verify(v, ReplayBuild.OUT_FILES);
         Hashes.require(history, DataFiles.HISTORY_SHA256);
+        Window w = VersionWindow.of(info);
         return new DataSet(TradeStore.load(v.resolve("replay_trades_v1.csv"), v.resolve("replay_bundles_v1.csv")),
-                ValidityTable.load(v.resolve("validity_v1.csv")), History.load(history, DataFiles.WINDOW_V1), addresses,
-                DataFiles.WINDOW_V1);
+                ValidityTable.load(v.resolve("validity_v1.csv")), History.load(history, w), addresses, w);
     }
 
     /** 시험용: 바탕 열기가 다 끝날 때까지 기다린다. */

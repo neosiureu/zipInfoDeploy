@@ -1,0 +1,27 @@
+# 실제 자료 층 5-1·5-2 커밋 해시목록 a판 (2026-12-04). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# 5-1: make가 판 ID의 한국 날짜로 창을 정해 .part의 window.txt에 적고(이어받기는 적힌 창, 창 기록이 없는 .part는 잇지 않음) 판·store·list가 판의 창을 쓴다. import·build는 얼린 창이다.
+# 5-2: make가 새 판의 창 끝날이 확인한 날보다 뒤면 받기 전에 code.go.kr 24쪽으로 법정동 이력을 확인한다(같으면 history/checked.txt, 다르면 멈춤, 못 받으면 이어받기 멈춤). history-check 명령.
+# 줄 칸 목록(Plan4.ROW_TAGS)과 다듬기가 읽는 원문 칸을 대는 시험을 더했다. 해시목록_자료층2·3·4·4-2는 그 커밋의 기록이라 고치지 않는다. 다듬기 규칙, ai-core, 하네스, 파이썬, 얼린 파일은 바뀌지 않는다.
+37EDADFF0B040F08E2080A1261415C8AA47D19B53613711C0B9B41314140408C  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/Main.java
+238F27EFBD8D642506357338B159AD51806564EC096D17849A563B43D5F2419B  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/history/CodegoClient.java
+D629445BBCA83D6AB4DFEC2495DE5AB888EA3BEEE53656544E43AA9F603925C0  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/history/CodegoPages.java
+3EEFC192D0E70C9FAA839674641C024C8E0AB87EDE8E59DB0FBA6FAC5ED88160  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/replay/Build.java
+E113A73B79D482B20D4DA4C75BD4545789D56D48CFE9D0E8F3187D8BA6D421EA  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/HistoryCheck.java
+9F2CD453D28468F29C03264D093D8A2FAAFA0679A1B04D18BE52375EA093AFBA  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/Root.java
+5178277E2FF5B3569C30C9A29F4B14EB3B3D6A0C14CCADB49EE2525F0ACA1EC2  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/StoreCheck.java
+C81D0BA59114AF4009D55470DB39D213A0D440D0700140A8E424C330A53ACBE2  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/VersionMaker.java
+7A145F6E0DE4BE09DB2B172308CABC05E450380327294231D6AA58A4DD5A0C38  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/VersionStore.java
+F05826A5A376E2DCF8E96BC33609C1C638D8845355006CEFF5034F5DF960FB62  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/VersionWindow.java
+6F7F6A398E86D7E9A25A9EB9972F915278338FEB207C156DC5B495FB567D2EA0  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/Versions.java
+BD3E898BF7E03014AE9968488A2A3663B22A19C591948853D2DD002A5286394E  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/diff/Plan4Test.java
+F192C0C046A2F96841F72B7144580D7AA3043DDDD207666704465CC0C9F8C47B  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/fetch/TestClock.java
+35DF3023B8B6740C9BAD3484613EBCB0AC026C20B29E91602F599265BBE85E8A  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/history/CodegoClientTest.java
+2CA9B4B51B0513479337F56ED6FA7E01364892D0881CBC88A4559120791B3E78  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/history/CodegoPagesTest.java
+3F7D0A937CB9F5B05080C1975A25AFD28F3CAF04219FDBA896A86D6AAE4ACE26  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/history/FakeCodego.java
+79762AECB8672067815927B15E448ABB9188C7662B18DE86E0A46F7EC0B5B751  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/CommandTest.java
+ED3CD03DDDB4DD56225F0274726523542FC81ED2E5B8E43D13D16C2C3E92152A  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/DiffTest.java
+96673705CE78824B7EFB07C368EB721E3C0930BBE199543601CEF7906CDDDFDB  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/HistoryLabTest.java
+5014DB304528844D8AB4181C7FC84CFD059033AB130CCEEBBDBAF1A6E8295F83  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/Lab.java
+E132AE26B20F9F369BD7416A5C3EB3A4CA36CBA23D88280869A1CFC9F7AF7485  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/Plan4LabTest.java
+3AD2E543200D071E1AC3D41B197DE223BA5B26808496FA46CD97D1727115A926  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/VersionTest.java
+22F0B582E14768144191ECFA9CF31E00C799D72513BF40CF1313FE514B69786F  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/WindowLabTest.java

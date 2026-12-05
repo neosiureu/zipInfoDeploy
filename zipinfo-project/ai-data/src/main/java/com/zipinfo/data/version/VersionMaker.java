@@ -1,6 +1,7 @@
 package com.zipinfo.data.version;
 
 import com.zipinfo.ai.data.DataFiles;
+import com.zipinfo.ai.data.Window;
 import com.zipinfo.data.FileOps;
 import com.zipinfo.data.Main;
 import com.zipinfo.data.Stop;
@@ -38,6 +39,9 @@ import java.util.function.Supplier;
 
 /**
  * 판 만들기(3단계 설계 b판 5절). make는 받기부터, import는 가진 원문 zip으로 만든다.
+ * 창(5단계 d판 3절): make는 새 판 ID의 한국 날짜로 창을 정해 .part의 window.txt에 적고, 이어받기는 적힌 창을 쓴다.
+ * 창이 적히지 않은 .part(4단계 코드가 남긴 것)는 잇지 않는다. import는 얼린 원문의 창(WINDOW_V1)이다.
+ * 법정동 이력(5단계 d판 4절): 새 판의 창 끝날이 확인한 날보다 뒤면 .part를 만들기 전에 code.go.kr 쪽으로 확인한다.
  * <ol>
  * <li>OS 잠금, 디스크 지킴(3GB)</li>
  * <li>받기 → 확인(totalCount 문제 묶음은 두 번까지 다시 받기) → raw.zip</li>
@@ -77,11 +81,17 @@ public final class VersionMaker {
         public Supplier<Molit> molit;
         /** 도로명주소 부르기(시도 고리를 받아 만든다. 키가 없으면 JusoException). */
         public Function<Runnable, JusoClient> juso;
+        /** code.go.kr 쪽 받기(5단계 d판 4절). make가 새 판의 창 끝날이 확인한 날보다 뒤면 받기 전에 부른다. */
+        public Supplier<HistoryCheck.Source> codego;
+        /** 얼린 code.go.kr 쪽 폴더: 다시 받을 쪽의 이름 목록이다. */
+        public Path codegoPages;
+        public long codegoSleepMillis = 1000;
 
         /** experiment 폴더의 얼린 입력: 매물, 이력, 지번·주소 검색의 처음 값. */
         public Settings experiment(Path e) {
             listings = e.resolve("frozen/example_listings_v1.csv");
             history = e.resolve("frozen/codego/codego_history_v1.csv");
+            codegoPages = e.resolve("frozen/codego");
             jibunSeed = e.resolve("frozen/juso_jibun_v1.csv");
             roadSeed = e.resolve("frozen/juso_road_v1.csv");
             return this;
@@ -108,24 +118,60 @@ public final class VersionMaker {
             seed();
             String id = resumable();
             boolean resumed = id != null;
+            Window w;
             if (!resumed) {
                 id = freshId();
-                Files.createDirectories(root.part(id).resolve("fetch"));
+                w = VersionWindow.forId(id);
+                out.println("새 판 " + id + " (창 " + VersionWindow.text(w) + ")");
+                // 차례(5단계 d판 3절): 판 ID → 창 → (필요하면) 이력 확인 → window.txt → fetch. resumable()은 fetch가 있는
+                // .part만 집으니, fetch가 있는 .part에는 늘 온전한 창이 있고 이력 확인을 지났다.
+                int stop = historyGate(id, w);
+                if (stop >= 0) {
+                    return stop;
+                }
+                Path part = root.part(id);
+                Files.createDirectories(part);
+                VersionWindow.write(part, w);
+                Files.createDirectories(part.resolve("fetch"));
             } else {
+                w = VersionWindow.read(root.part(id));
                 Files.deleteIfExists(root.part(id).resolve(STATE));
+                out.println("이어 받는 판 " + id + " (창 " + VersionWindow.text(w) + ")");
             }
-            out.println((resumed ? "이어 받는 판 " : "새 판 ") + id);
-            int code = fetchAndFinish(id, molit, codes);
+            int code = fetchAndFinish(id, molit, codes, w);
             Versions.prune(root, s.clock, s.keepDays, s.keepParts, out);
             return code;
         }
     }
 
-    private int fetchAndFinish(String id, Molit molit, List<String> codes) throws IOException, InterruptedException {
+    /**
+     * 법정동 이력 확인(5단계 d판 4절): 새 판의 창 끝날이 확인한 날보다 뒤면 받기 전에 확인한다. 계속하면 -1, 아니면 끝 코드.
+     * 다르면 멈춤(1, failed), 확인하지 못하면 이어받기 멈춤(3, 다음 make가 다시 확인한다). 어느 쪽이든 .part를 만들기 전이라
+     * 받은 원문은 없다.
+     */
+    private int historyGate(String id, Window w) throws IOException, InterruptedException {
+        HistoryCheck hc = HistoryCheck.of(s);
+        HistoryCheck.Checked c = hc.checked();
+        if (!HistoryCheck.due(w, c.day())) {
+            return -1;
+        }
+        out.println("창 끝날 " + HistoryCheck.endDay(w) + "이 확인한 날(" + c.what() + ")보다 뒤라 받기 전에 법정동 이력을 확인한다");
+        return switch (hc.run(s.codego.get())) {
+            case SAME -> -1;
+            case DIFFERENT -> fail(id, "법정동 이력이 얼린 표와 달라 받지 않았다(새 이력은 사람이 보고 정한다)");
+            case CANNOT -> {
+                out.println("멈춤(이어받기): 법정동 이력을 확인하지 못해 받지 않았다. 지금 판은 그대로다. 다음 make가 다시 확인한다");
+                yield 3;
+            }
+        };
+    }
+
+    private int fetchAndFinish(String id, Molit molit, List<String> codes, Window w)
+            throws IOException, InterruptedException {
         Path part = root.part(id);
         Path fetchDir = part.resolve("fetch");
         List<String> apis = List.copyOf(Molit.PATHS.keySet());
-        List<String> months = Inputs.months(DataFiles.WINDOW_V1);
+        List<String> months = Inputs.months(w);
         CallLog calls = new CallLog(root.calls(), s.clock, "make");
         Instant deadline = s.clock.instant().plus(s.maxTime);
         Fetcher f = new Fetcher(molit, calls, fetchDir,
@@ -164,7 +210,7 @@ public final class VersionMaker {
                 return stopped(id, end);
             }
         }
-        return finish(id, "make", raw, chk);
+        return finish(id, "make", raw, chk, w);
     }
 
     /** 한 번 돌고, 오류로 끝난 묶음만 한 번 더 돈다. */
@@ -267,12 +313,12 @@ public final class VersionMaker {
         if (!chk.problems().isEmpty()) {
             return fail(id, "확인 문제: " + kinds(chk));
         }
-        return finish(id, "import", raw, chk);
+        return finish(id, "import", raw, chk, DataFiles.WINDOW_V1);
     }
 
     // ------------------------------------------------------------------ 다듬기와 판
 
-    private int finish(String id, String command, Path raw, RawCheck.Result chk) throws IOException {
+    private int finish(String id, String command, Path raw, RawCheck.Result chk, Window w) throws IOException {
         Path part = root.part(id);
         Path outDir = part.resolve("out");
         FileOps.deleteTree(outDir);
@@ -293,8 +339,8 @@ public final class VersionMaker {
         LiveJibun[] jibun = new LiveJibun[1];
         ReplayBuild.Counts c;
         try {
-            c = Build.run(raw, s.codes, s.listings, s.history, () -> jibun[0] = LiveJibun.open(root.jibun(), client, pager),
-                    root.jibun(), outDir);
+            c = Build.run(raw, w, s.codes, s.listings, s.history,
+                    () -> jibun[0] = LiveJibun.open(root.jibun(), client, pager), root.jibun(), outDir);
         } catch (Stop | JusoException e) {
             return fail(id, "다듬기 멈춤: " + e.getMessage());
         }
@@ -313,7 +359,8 @@ public final class VersionMaker {
         }
         FileOps.deleteTree(part.resolve("fetch"));
         Files.deleteIfExists(part.resolve(STATE));
-        writeInfo(id, command, raw, chk, c, files);
+        Files.deleteIfExists(part.resolve(VersionWindow.FILE));
+        writeInfo(id, command, raw, chk, c, files, w);
         Fsync.tree(part);
         Fsync.dir(root.versions());
         Path v = root.version(id);
@@ -345,13 +392,13 @@ public final class VersionMaker {
     }
 
     private void writeInfo(String id, String command, Path raw, RawCheck.Result chk, ReplayBuild.Counts c,
-                           List<String> files) throws IOException {
+                           List<String> files, Window w) throws IOException {
         Path part = root.part(id);
         List<String[]> lines = new ArrayList<>();
         lines.add(new String[] {"판", id});
         lines.add(new String[] {"상태", "완료"});
         lines.add(new String[] {"명령", command});
-        lines.add(new String[] {"창", DataFiles.WINDOW_V1.first() + "~" + DataFiles.WINDOW_V1.last()});
+        lines.add(new String[] {"창", VersionWindow.text(w)});
         String[] range = VersionInfo.receivedRange(raw);
         lines.add(new String[] {"받은 시각", range[0], range[1]});
         for (Map.Entry<String, Integer> e : VersionInfo.attempts(raw).entrySet()) {
@@ -375,7 +422,11 @@ public final class VersionMaker {
 
     // ------------------------------------------------------------------작은 것들
 
-    /** 이어 받을 .part: 가장 늦은 .part가 make의 것(fetch 폴더가 있음)이고 멈춤 표시가 없을 때만. */
+    /**
+     * 이어 받을 .part: 가장 늦은 .part가 make의 것(fetch 폴더가 있음)이고 멈춤 표시가 없고 창이 적혀 있을 때만.
+     * 창이 적히지 않은 .part는 4단계 코드가 남긴 것이다(창 WINDOW_V1). 판 ID 날짜로 이으면 창이 달라져 확인에서 멈추므로
+     * 잇지 않고 새로 받는다. 그 .part는 보관 정리(최근 셋)에 맡긴다.
+     */
     String resumable() throws IOException {
         List<String> parts = root.parts();
         if (parts.isEmpty()) {
@@ -383,6 +434,10 @@ public final class VersionMaker {
         }
         String last = parts.get(parts.size() - 1);
         if (Files.exists(root.failed(last)) || !Files.isDirectory(root.part(last).resolve("fetch"))) {
+            return null;
+        }
+        if (!Files.exists(root.part(last).resolve(VersionWindow.FILE))) {
+            out.println("창 기록이 없는 .part " + last + "는 잇지 않는다(새로 받는다)");
             return null;
         }
         return last;

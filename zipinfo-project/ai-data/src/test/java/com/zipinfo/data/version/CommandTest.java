@@ -8,6 +8,7 @@ import com.zipinfo.ai.data.AddressBook;
 import com.zipinfo.data.Main;
 import com.zipinfo.data.clean.PyCsv;
 import com.zipinfo.data.fetch.FakeMolit;
+import com.zipinfo.data.fetch.TestClock;
 import com.zipinfo.data.juso.FakeJuso;
 import com.zipinfo.data.replay.Inputs;
 import java.io.ByteArrayOutputStream;
@@ -147,6 +148,7 @@ class CommandTest {
         Files.writeString(v.resolve("summary_v1.txt"), "x\n", StandardCharsets.UTF_8);
         List<String[]> lines = new ArrayList<>();
         lines.add(new String[] {"판", id});
+        lines.add(new String[] {"창", "202311~202610"});
         Files.writeString(v.resolve("version.txt"), VersionInfo.text(lines, v, com.zipinfo.data.replay.ReplayBuild.OUT_FILES),
                 StandardCharsets.UTF_8);
         Files.writeString(root.resolve("current"), id + "\n", StandardCharsets.UTF_8);
@@ -176,7 +178,8 @@ class CommandTest {
 
     @Test
     void importAndStoreThroughMain() throws Exception {
-        try (Lab lab = new Lab(tmp.resolve("lab"), Lab.FIXTURE.resolve("a"), Lab.REAL_HISTORY)) {
+        // import는 얼린 원문의 창(202311~202610)이라, 같은 창인 11월 make의 원문을 들인다
+        try (Lab lab = new Lab(tmp.resolve("lab"), Lab.FIXTURE.resolve("a"), Lab.REAL_HISTORY, TestClock.kstNov())) {
             assertEquals(0, lab.make());
             Path raw = lab.root.version(lab.current()).resolve("raw.zip");
             Path e = tmp.resolve("exp");
@@ -195,7 +198,7 @@ class CommandTest {
                         com.zipinfo.data.replay.ReplayBuild.sha256(root.resolve("versions").resolve(id).resolve(n)), n);
             }
             String st = run(Map.of(), 0, "store", "--root", root.toString(), "--experiment", e.toString());
-            assertTrue(st.startsWith("판 " + id + "을 열었다: 묶음 1080, 거래 "), st);
+            assertTrue(st.startsWith("판 " + id + "을 열었다: 창 202311~202610, 묶음 1080, 거래 "), st);
             assertTrue(st.contains("실험 폴더에 prep/out이 없어 DataFiles.load와 대지 않았다"), st);
         }
     }

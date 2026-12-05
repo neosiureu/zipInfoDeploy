@@ -3,12 +3,22 @@ package com.zipinfo.data.diff;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.zipinfo.data.clean.Cleaner;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /** 가르기 핵심(4-2 설계 a판 2.2, 2.2.1): 수는 줄 수로만 정하고, 짝지을 줄은 원문 짝을 먼저 고른다. */
@@ -115,6 +125,27 @@ class Plan4Test {
         assertEquals("0.1040", Plan4.pct(758, 729167, 4), "반올림(758 ÷ 729,167 = 0.103954…%)");
         assertEquals("100.00", Plan4.pct(1, 1, 2));
         assertEquals(20261011, Plan4.ymd(LocalDate.of(2026, 11, 10).minusDays(30)));
+    }
+
+    @Test
+    void rowTagsAreExactlyTheRawTagsTheCleanerReads() throws IOException {
+        // 상대 4-2 검토: 다듬기가 읽는 원문 칸이 바뀌면 ROW_TAGS도 함께 바꿔야 그 밖 갈래((가)·(라))가 맞는다.
+        // Cleaner는 원문 칸을 get(f, "이름")과 NAME_FIELD로만 읽는다. cdealDay는 해제 줄에만 쓰여 ROW_TAGS에 넣지 않는다.
+        String src = Files.readString(Path.of("src/main/java/com/zipinfo/data/clean/Cleaner.java"), StandardCharsets.UTF_8);
+        Set<String> read = new TreeSet<>();
+        Matcher m = Pattern.compile("get\\(f, \"([A-Za-z]+)\"\\)").matcher(src);
+        int literal = 0;
+        while (m.find()) {
+            read.add(m.group(1));
+            literal++;
+        }
+        int all = src.split("get\\(f, ", -1).length - 1;
+        int byName = src.split("get\\(f, NAME_FIELD\\.get\\(", -1).length - 1;
+        assertEquals(all, literal + byName, "원문 칸을 다른 꼴로 읽는 곳이 생기면 이 시험을 고친다");
+        assertTrue(byName > 0);
+        read.addAll(Cleaner.NAME_FIELD.values());
+        assertTrue(read.remove("cdealDay"));
+        assertEquals(read, new TreeSet<>(Plan4.ROW_TAGS));
     }
 
     @Test

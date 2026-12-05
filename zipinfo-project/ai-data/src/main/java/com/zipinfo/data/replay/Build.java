@@ -1,6 +1,5 @@
 package com.zipinfo.data.replay;
 
-import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.data.Window;
 import com.zipinfo.data.FileOps;
 import com.zipinfo.data.Stop;
@@ -28,13 +27,13 @@ public final class Build {
     /**
      * dir(없는 새 폴더)에 다섯 파일을 쓴다. 입력 해시의 juso는 다듬기가 끝난 뒤의 jusoFile이다(부르기로 늘었으면 늘어난 파일).
      * 멈추면 dir을 지우고 원래 예외를 다시 던진다(입력 해시, 셈 파일까지 덮는다. 지우기 실패는 원래 예외에 붙인다).
+     * 창 w: 받을 달, 법정동 이력 창, summary의 창 줄. 2단계 build와 import는 DataFiles.WINDOW_V1, make는 판의 창이다(5단계 d판 3절).
      */
-    public static ReplayBuild.Counts run(Path snap, Path codesFile, Path listings, Path historyFile, JibunOpener jibun,
-                                         Path jusoFile, Path dir) throws IOException {
+    public static ReplayBuild.Counts run(Path snap, Window w, Path codesFile, Path listings, Path historyFile,
+                                         JibunOpener jibun, Path jusoFile, Path dir) throws IOException {
         if (Files.exists(dir)) {
             throw new Stop("결과 폴더가 이미 있다(덮어쓰지 않는다): " + dir.getFileName());
         }
-        Window w = DataFiles.WINDOW_V1;
         List<String> codes = Inputs.codes(codesFile);
         List<String> months = Inputs.months(w);
         CodegoHistory hist = CodegoHistory.load(historyFile, w);

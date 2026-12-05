@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * f판 4단계 가르기(4-2 설계 a판 2절): 얼린 날이 2026-11-10인 판과 23일 뒤 make 판을 가짜 국토부로 만들어 댄다.
+ * f판 4단계 가르기(4-2 설계 a판 2절): 얼린 날이 2026-11-10인 판과 20일 뒤 make 판을 가짜 국토부로 만들어 댄다.
  * 갈래마다 하나 이상을 넣고 수를 손으로 센 값과 댄다.
  */
 class Plan4LabTest {
@@ -81,7 +81,7 @@ class Plan4LabTest {
             put(lab, k5, List.of(u, u, u, v, v, z));
             assertEquals(0, lab.make());
             String v1 = lab.current();
-            // 23일 뒤(2026-12-03)의 국토부
+            // 20일 뒤(2026-11-30)의 국토부. 같은 11월이라 두 판의 창이 같다(창이 다른 두 판은 WindowLabTest)
             put(lab, k1, List.of(t1,
                     cancelled(t2, "26.11.10"),                                   // 해제: 얼린 날 당일
                     cancelled(t3, "26.10.11"),                                   // 해제: 얼린 날 앞 30일 첫날
@@ -107,7 +107,7 @@ class Plan4LabTest {
             // v: 새로 생긴 O 줄 셋(날이 다름)에 옛 줄 둘 → 이른 날 둘을 쓴다. z: 옛 O 줄은 그대로라 새로 생긴 것이 아니다
             put(lab, k5, List.of(with(u, "dealAmount", "33,000", "floor", "6"), cancelled(u, "26.11.12"),
                     cancelled(v, "26.11.20"), cancelled(v, "26.10.15"), cancelled(v, "26.10.01"), z));
-            lab.clock.advance(Duration.ofDays(23));
+            lab.clock.advance(Duration.ofDays(20));
             assertEquals(0, lab.make());
             String v2 = lab.current();
             String s = diff(lab, 0, v1, v2);

@@ -182,8 +182,8 @@ public final class Versions {
             if (zipped) {
                 b.append(" [줄임]");
             }
-            b.append(" | ").append(info.fields.getOrDefault("명령", "?")).append(" | 받은 시각 ")
-                    .append(info.fields.getOrDefault("받은 시각", "-").replace('\t', '~'));
+            b.append(" | ").append(info.fields.getOrDefault("명령", "?")).append(" | 창 ").append(info.fields.getOrDefault("창", "-"))
+                    .append(" | 받은 시각 ").append(info.fields.getOrDefault("받은 시각", "-").replace('\t', '~'));
             out.println(b);
         }
         List<String> parts = root.parts();
@@ -201,7 +201,9 @@ public final class Versions {
             } else {
                 what = "만드는 중이거나 끝나지 못함";
             }
-            out.println("- " + id + ".part | " + what);
+            Path wf = root.part(id).resolve(VersionWindow.FILE);
+            String win = Files.exists(wf) ? Files.readString(wf, StandardCharsets.UTF_8).strip() : "기록 없음";
+            out.println("- " + id + ".part | 창 " + win + " | " + what);
         }
         return 0;
     }

@@ -3,6 +3,7 @@ package com.zipinfo.data.version;
 import com.zipinfo.ai.data.AddressBook;
 import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.data.TradeStore;
+import com.zipinfo.ai.data.Window;
 import com.zipinfo.ai.tools.DataSet;
 import com.zipinfo.data.clean.PyCsv;
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.util.Objects;
 /**
  * 지금 판을 엔진처럼 열어 본다(읽기만, 3단계 설계 b판 7절의 마지막 확인). VersionStore로 열고 묶음·거래·유효성 줄 수를 낸다.
  * 실험 폴더에 순서 2 결과(prep/out)가 있으면 DataFiles.load(실험 폴더)로도 열어, 묶음 수·묶음마다 거래 수·유효성 판정이 같은지 댄다.
+ * 판의 창이 DataFiles.WINDOW_V1이 아니면 대지 않는다(창이 다르면 묶음부터 다르다, 5단계 d판 3절).
  */
 public final class StoreCheck {
     private StoreCheck() {}
@@ -29,8 +31,13 @@ public final class StoreCheck {
             List<List<String>> bundles = PyCsv.readAll(v.resolve("replay_bundles_v1.csv"));
             List<List<String>> validity = PyCsv.readAll(v.resolve("validity_v1.csv"));
             TradeStore t = (TradeStore) p.data().trades();
-            out.println("판 " + p.id() + "을 열었다: 묶음 " + t.bundleCount() + ", 거래 " + trades(t, bundles) + ", 유효성 줄 "
-                    + (validity.size() - 1));
+            Window w = VersionWindow.of(VersionInfo.read(v.resolve(VersionInfo.NAME)));
+            out.println("판 " + p.id() + "을 열었다: 창 " + VersionWindow.text(w) + ", 묶음 " + t.bundleCount() + ", 거래 "
+                    + trades(t, bundles) + ", 유효성 줄 " + (validity.size() - 1));
+            if (!w.equals(DataFiles.WINDOW_V1)) {
+                out.println("판의 창이 " + VersionWindow.text(DataFiles.WINDOW_V1) + "가 아니라 DataFiles.load(실험 폴더)와 대지 않았다");
+                return 0;
+            }
             if (!Files.exists(experiment.resolve("prep/out/replay_trades_v1.csv"))) {
                 out.println("실험 폴더에 prep/out이 없어 DataFiles.load와 대지 않았다");
                 return 0;

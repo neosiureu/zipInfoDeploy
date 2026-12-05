@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.zipinfo.data.Main;
 import com.zipinfo.data.Stop;
 import com.zipinfo.data.fetch.FakeMolit;
+import com.zipinfo.data.fetch.TestClock;
 import com.zipinfo.data.replay.ReplayBuild;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -64,11 +65,12 @@ class VersionTest {
 
     @Test
     void makeBuildsAVersionThatMatchesPythonAndTheStep2Build() throws Exception {
-        try (Lab lab = Lab.b(tmp)) {
+        // 11월에 만든 판의 창은 얼린 원문과 같다(202311~202610). 그래서 파이썬 기대 파일, 2단계 build와 바이트까지 같다.
+        try (Lab lab = Lab.b(tmp, TestClock.kstNov())) {
             assertEquals(0, lab.make());
             String id = lab.current();
             String screen = lab.screen();
-            assertTrue(screen.startsWith("새 판 " + id + "\n"), screen);
+            assertTrue(screen.startsWith("새 판 " + id + " (창 202311~202610)\n"), screen);
             assertTrue(screen.contains("확인: 묶음(기대) 648, 묶음(응답 있음) 648, 묶음(완료 표시) 648, 응답 쪽 648,"), screen);
             assertTrue(screen.contains("지금 판: " + id + "\n"), screen);
             assertEquals(648, lab.molit.total.get());
@@ -215,12 +217,12 @@ class VersionTest {
             assertTrue(text(lab.root.part(id).resolve(VersionMaker.STATE)).startsWith("일일 한도"));
             StringBuilder l = new StringBuilder();
             run(new String[] {"list", "--root", lab.root.dir.toString()}, l);
-            assertTrue(l.toString().contains("- " + id + ".part | 이어받기 대기: 일일 한도"), l.toString());
+            assertTrue(l.toString().contains("- " + id + ".part | 창 202312~202611 | 이어받기 대기: 일일 한도"), l.toString());
             lab.molit.behavior(normal);
             lab.nextDay();
             int before = lab.molit.total.get();
             assertEquals(0, lab.make());
-            assertTrue(lab.screen().startsWith("이어 받는 판 " + id + "\n"));
+            assertTrue(lab.screen().startsWith("이어 받는 판 " + id + " (창 202312~202611)\n"), lab.screen());
             assertEquals(id, lab.current(), "이어 받은 판은 처음 ID 그대로");
             assertEquals(648 - 300, lab.molit.total.get() - before, "받은 묶음은 다시 부르지 않는다");
             assertTrue(lab.root.parts().isEmpty());

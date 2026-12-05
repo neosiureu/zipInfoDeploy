@@ -15,9 +15,14 @@ public final class TestClock extends Clock {
         this.now = start;
     }
 
-    /** 2026-12-03 03:00:00 한국 시각. */
+    /** 2026-12-03 03:00:00 한국 시각. 이 날 만든 판의 창은 202312~202611이다(5단계 d판 3절). */
     public static TestClock kst3am() {
         return new TestClock(Instant.parse("2026-12-02T18:00:00Z"));
+    }
+
+    /** 2026-11-11 03:00:00 한국 시각. 이 날 만든 판의 창은 얼린 원문과 같은 202311~202610이다. */
+    public static TestClock kstNov() {
+        return new TestClock(Instant.parse("2026-11-10T18:00:00Z"));
     }
 
     public synchronized void advance(Duration d) {

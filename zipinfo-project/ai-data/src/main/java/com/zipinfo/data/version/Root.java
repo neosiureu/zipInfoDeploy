@@ -79,6 +79,11 @@ public final class Root {
         return dir.resolve("failed").resolve(id + ".txt");
     }
 
+    /** 법정동 이력 확인의 기록(5단계 d판 4절): checked.txt와 마지막으로 받은 쪽(last/). */
+    public Path history() {
+        return dir.resolve("history");
+    }
+
     /** 판 ID: v + 한국 시각(초까지). */
     public static String newId(Clock clock) {
         return "v" + ZonedDateTime.now(clock.withZone(CallLog.KST)).format(ID_TIME);
