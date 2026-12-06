@@ -21,7 +21,9 @@ import java.util.regex.Pattern;
  * <ul>
  * <li>stage: 기록 폴더 이름(files.out 아래). 단계(사용자 PC 시험, 시운전, 얼린 뒤 한 번 더, 본실험 주기)마다 따로 둔다.</li>
  * <li>split: 돌릴 문항의 나눔. "연습"이 기본이고, "본시험"은 본실험 설정에서만 쓴다(설계안 557줄: 본시험 문항은 본실험 전까지 모델에 보이지 않는다).</li>
- * <li>files: experiment 폴더에서 본 경로. memory는 null이면 빈 기억(채우기 전: 시운전의 채울 실행), 경로면 memory 명령이 얼린 파일이다(순서 6b).</li>
+ * <li>files: experiment 폴더에서 본 경로. memory는 null이면 빈 기억(채우기 전: 시운전의 채울 실행), 경로면 memory 명령이 얼린 파일이다(순서 6b).
+ *     data는 있어도 되고 없어도 되는 칸이다(실제 자료 층 5-3 c판 4.1). 값은 얼린 자료 판 이름(v2, v3, …)이고, 도구 자료를
+ *     prep/out/&lt;판&gt;/에서 읽는다(해시 목록 prep/expected_&lt;판&gt;.txt). 없으면 v1(prep/out, prep/expected_v1.txt)이다.</li>
  * <li>select: 판(variants)·문항(questions)은 "all"이나 ID 목록, 회차(reps)는 1부터의 정수 목록(01 343줄의 두 주기를 나눠 돌릴 수 있게).</li>
  * <li>models: 판 설정 파일의 모델 ID마다 max_tokens·thinking(adaptive·disabled·omit)·effort(null이면 보내지 않음).
  *     max_tokens는 모든 모델에 같아야 한다(01 210줄). 한 모델의 판은 모두 같은 설정이다(01 183줄).</li>
@@ -39,8 +41,11 @@ public record RunSettings(String version, String stage, String split, FileSet fi
     public static final String TEST = "본시험";
     private static final Pattern STAGE = Pattern.compile("[a-z0-9_-]{1,32}");
     private static final Set<String> EFFORTS = Set.of("low", "medium", "high", "xhigh", "max");
+    /** 자료 판 이름: v2, v3, …(v1은 칸을 두지 않는 것이다). 파이썬 prep.window.DATA와 같다. */
+    static final Pattern DATA = Pattern.compile("v(?:[2-9]|[1-9][0-9]+)");
 
-    public record FileSet(String variants, String questions, String cards, String lists, String memory, String out) {}
+    /** data: 얼린 자료 판(v2, …). null이면 v1이다. */
+    public record FileSet(String variants, String questions, String cards, String lists, String memory, String out, String data) {}
 
     /** variants·questions가 비면 전부다. */
     public record Select(List<String> variants, List<String> questions, List<Integer> reps) {}
@@ -65,9 +70,18 @@ public record RunSettings(String version, String stage, String split, FileSet fi
             throw new IllegalArgumentException("split은 연습이나 본시험이다: " + split);
         }
         JsonNode f = n.get("files");
-        Json.fields(f, "files", "variants", "questions", "cards", "lists", "memory", "out");
+        boolean hasData = f != null && f.isObject() && f.has("data");
+        if (hasData) {
+            Json.fields(f, "files", "variants", "questions", "cards", "lists", "memory", "out", "data");
+        } else {
+            Json.fields(f, "files", "variants", "questions", "cards", "lists", "memory", "out");
+        }
+        String data = hasData ? Json.text(f, "data", "files") : null;
+        if (data != null && !DATA.matcher(data).matches()) {
+            throw new IllegalArgumentException("files.data는 v2·v3 같은 자료 판 이름이다(v1은 칸을 두지 않는다): " + data);
+        }
         FileSet files = new FileSet(Json.text(f, "variants", "files"), Json.text(f, "questions", "files"), Json.text(f, "cards", "files"),
-                Json.text(f, "lists", "files"), Json.textOrNull(f, "memory", "files"), Json.text(f, "out", "files"));
+                Json.text(f, "lists", "files"), Json.textOrNull(f, "memory", "files"), Json.text(f, "out", "files"), data);
         JsonNode sel = n.get("select");
         Json.fields(sel, "select", "variants", "questions", "reps");
         JsonNode reps = sel.get("reps");

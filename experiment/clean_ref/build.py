@@ -2,13 +2,15 @@
 """실제 자료 층 2단계(설계 b판 2.4·2.5): 스냅샷 원문을 파이썬 규칙으로 다듬어 다섯 파일을 쓴다. 핀은 없다.
 
 experiment 폴더에서 돌린다.
-    python -X utf8 -B -m clean_ref.build --snap <zip> --codes <txt> --listings <csv> --history <csv> --juso <csv> --out <폴더>
+    python -X utf8 -B -m clean_ref.build --snap <zip> --codes <txt> --listings <csv> --history <csv> --juso <csv> --out <폴더> [--window <창>]
 
 - 재생 파일 셋(replay_trades_v1.csv, replay_bundles_v1.csv, validity_v1.csv)은 prep build와 같은 함수로 쓴다
   (replay.build·write, validity.build·write). 그래서 얼린 원문이면 prep/expected_v1.txt와 같은 바이트다.
 - 해제 줄 파일(cancels_v1.csv)과 셈 파일(summary_v1.txt)은 이 모듈이 쓴다. 파이썬에 만드는 코드가 없던 것이다.
 - 자바(zipinfo-project/ai-data)는 같은 다섯 파일을 같은 바이트로 써야 한다. 4단계 차분 시험도 이것을 쓴다.
 - 화면에는 수와 해시만 낸다. 거래 줄, 이름, 주소는 내지 않는다.
+- --window 202312~202611(실제 자료 층 5-3 c판 3.5): 그 창으로 달 목록, 법정동 이력 창(첫 달 1일~마지막 달 말일), 셈 파일의 창 줄을
+  만든다. 창 칸만 받는다(잠정 길이는 다듬기가 쓰지 않는다). 주지 않으면 얼린 창 202311~202610 그대로다.
 """
 import argparse
 import os
@@ -20,6 +22,7 @@ from picker.clean import KIND, NAME_FIELD, TRADE_APIS, Cleaner, Drop, Pending, f
 from picker.cli import resolve_pending
 from picker.common import code_sorted, sha256_file, write_csv, write_text
 from prep import listings, replay, validity
+from prep import window as window_mod
 
 CANCEL_HEADER = ["api", "resp", "ym", "day", "deal", "jibun", "name", "area", "floor", "build_year", "raw_umd",
                  "amount", "deposit", "monthly_rent", "cdeal_day"]
@@ -105,12 +108,13 @@ def tally(snap, hist, codes, months, J):
     return c, reasons, pend, cancel_skip, cancels
 
 
-def summary_text(inputs, c, reasons, pend, cancel_skip, n_cancels, n_validity):
-    """셈 파일의 글. 자바도 이 꼴 그대로 쓴다(탭으로 가른 줄, LF)."""
+def summary_text(inputs, c, reasons, pend, cancel_skip, n_cancels, n_validity, months=None):
+    """셈 파일의 글. 자바도 이 꼴 그대로 쓴다(탭으로 가른 줄, LF). months가 None이면 얼린 창의 달이다."""
+    months = snapshot.month_list() if months is None else months
     lines = ["# 실제 자료 층 2단계 다듬기 셈(파이썬 clean_ref와 자바 ai-data가 같은 꼴로 쓴다)"]
     for name, h in inputs:
         lines.append(f"입력\t{name}\t{h}")
-    lines.append(f"창\t{snapshot.month_list()[0]}~{snapshot.month_list()[-1]}")
+    lines.append(f"창\t{months[0]}~{months[-1]}")
     for label, k in (("묶음", "bundles"), ("쪽", "pages"), ("받은 거래", "items"), ("남긴 거래", "kept"),
                      ("뺀 거래", "dropped"), ("못 정한 거래", "unresolved")):
         lines.append(f"{label}\t{c[k]}")
@@ -130,8 +134,16 @@ def build(args, log=print):
     if os.path.exists(args.out):
         raise SystemExit(f"멈춤: 결과 폴더가 이미 있다(덮어쓰지 않는다): {os.path.basename(os.path.normpath(args.out))}")
     codes = code_sorted(snapshot.read_codes(args.codes))
-    months = snapshot.month_list()
-    hist = codego.History(codego.load_history_rows(args.history))
+    if getattr(args, "window", None):
+        try:
+            w = window_mod.parse_span(args.window)
+        except window_mod.WindowError as e:
+            raise SystemExit(f"멈춤: {e}") from None
+        months = snapshot.month_list(w.first, w.last)
+        hist = codego.History(codego.load_history_rows(args.history), w.history_start(), w.history_end())
+    else:
+        months = snapshot.month_list()
+        hist = codego.History(codego.load_history_rows(args.history))
     J = picker_juso.Juso(args.juso, "replay")
     L = listings.load(args.listings)
     areas = sorted({x["complex_id"].split("|")[1] for _, x in L})
@@ -151,7 +163,7 @@ def build(args, log=print):
     inputs = [("snap", sha256_file(args.snap)), ("codes", sha256_file(args.codes)), ("listings", sha256_file(args.listings)),
               ("history", sha256_file(args.history)),
               ("juso", sha256_file(args.juso) if os.path.exists(args.juso) else "없음")]
-    write_text(out["summary_v1.txt"], summary_text(inputs, c, reasons, pend, cancel_skip, len(cancels), len(rows)))
+    write_text(out["summary_v1.txt"], summary_text(inputs, c, reasons, pend, cancel_skip, len(cancels), len(rows), months))
     log(f"묶음 {c['bundles']}, 쪽 {c['pages']}, 받은 {c['items']}, 남긴 {c['kept']}, 뺀 {c['dropped']}, 못 정함 {c['unresolved']}, "
         f"해제 줄 {len(cancels)}(열쇠 못 만듦 {sum(cancel_skip.values())}), 유효성 {len(rows)}")
     for n in OUT_FILES:
@@ -163,6 +175,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="clean_ref.build")
     for name in ("snap", "codes", "listings", "history", "juso", "out"):
         ap.add_argument("--" + name, required=True)
+    ap.add_argument("--window", default=None, help="창 칸(YYYYMM~YYYYMM). 주지 않으면 얼린 창 202311~202610")
     return build(ap.parse_args(argv))
 
 

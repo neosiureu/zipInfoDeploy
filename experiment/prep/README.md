@@ -15,8 +15,8 @@ python -X utf8 -B -m prep test
 python -X utf8 -B -m prep build --snap <snapshot_T.zip> --codes <codes_snapshot.txt>
 python -X utf8 -B -m prep check --snap <snapshot_T.zip> --codes <codes_snapshot.txt>
 python -X utf8 -B -m prep freeze-juso
-python -X utf8 -B -m prep answers
-python -X utf8 -B -m prep questions
+python -X utf8 -B -m prep answers [--data v2]
+python -X utf8 -B -m prep questions [--data v2]
 python -X utf8 -B -m prep score harness/settings/<설정>.json
 python -X utf8 -B -m prep mistakes harness/settings/<설정>.json harness/frozen/mistakes_v0.json
 python -X utf8 -B -m prep judge-sample harness/settings/<설정>.json
@@ -111,6 +111,9 @@ python -X utf8 -B -m prep recheck harness/settings/<설정>.json [--expect FORBI
 - 문항마다(9.2 배정, T3는 1·3·6달을 모두) 맞는 부르기(API, 코드, 달, 거래, 법정동, 지번)와 정답 값(표본 수, 기준값, 환산, 차이, T5 건수)을 `prep/out/answers_check_v1.json`에 쓴다.
 - 하네스 시험 `AnswersCrossCheckTest`가 이 파일의 부르기를 Java 도구에 그대로 넣어 값이 같은지 본다.
 - build를 먼저 돌려야 한다(재생 저장소의 해시를 대 본다).
+- **`--data v2`(실제 자료 층 5-3 설계 c판 3.3):** 얼린 자료 판 `prep/out/v2/`의 거래(`replay_trades_v1.csv`)와 창(`window.txt`)으로 셈해
+  `prep/out/v2/answers_check_v1.json`에 쓴다. 두 파일은 해시 목록 `prep/expected_v2.txt`(ai-data `freeze`가 쓴다)와 대 본다.
+  주지 않으면 얼린 창 V1(202311~202610) 그대로다. `--out`과 함께 쓰지 않는다.
 
 ## questions (순서 7)
 
@@ -121,7 +124,21 @@ python -X utf8 -B -m prep recheck harness/settings/<설정>.json [--expect FORBI
     - 정답은 대조용 정답(`answers_check_v1.json`)의 줄이다. 지금 셈이 그 파일과 다르면 멈춘다.
     - 정답 파일에는 문항 파일의 SHA-256(줄 끝 LF로 맞춤)을 적는다.
 - build와 answers를 먼저 돌려야 한다(해시를 대 본다).
+- **표본 0 지킴(5-3 c판 3.3):** T2 밖(T1·T3·T4·T5)에 표본 0인 정답이 생기면 아무것도 쓰지 않고 2로 끝난다. 채점기가 받지 않는 정답이다.
+- **`--data v2`(5-3 c판 3.3):** 거래와 창은 `prep/out/v2/`의 것, 매물 입력은 v1이다. 정답은 `prep/out/v2/answers_v0.json`에 쓴다.
+    - 문항 파일은 쓰지 않는다. 새로 지은 문항 글을 지금 `questions/questions_v0.json`과 줄끝을 LF로 맞춘 SHA-256으로 대고, 다르면 멈춘다
+      (PC 사본은 이 파일을 CRLF로 꺼낸다).
 - 시험(`tests/test_questions.py`)은 지어낸 틀 문장과 매물로 본다.
+
+## 창과 자료 판 (`window.py`, 실제 자료 층 5-3 설계 c판 2절)
+
+- 창은 계약 달의 첫 달~마지막 달과 잠정 길이 N(마지막 N달)이다. 규칙은 자바 ai-core `Window`와 같다.
+- 얼린 창 V1(202311~202610)은 잠정 두 달로 못박는다. 창 파일이 없는 길(설정에 `files.data`가 없는 옛 단계)은 모두 V1이다.
+- 창 파일 `window.txt`는 한 줄 `YYYYMM~YYYYMM N`이다(보기 `202312~202611 3`). N이 없는 줄은 받지 않는다. v2부터 N = 3이다(4-2 결과).
+- 창은 인자로만 넘긴다(`answers.build`, `numerals.scan`·`prov_claim`, `score.provisional`·`items_for`·`false_no_trade`). 프로세스 전체의 "지금 창"은 없다.
+- 정답은 N에 기대지 않는다(정답 셈에 잠정이 없고, 정답의 기간은 모두 마지막 달로 끝난다). N은 채점의 잠정 판정·기간 말 길이와 report 글에만 든다.
+- 자료 판 이름은 `v2`, `v3`, …이다(`v1`은 칸을 두지 않는 것이다). 폴더 `prep/out/<판>/`와 해시 목록 `prep/expected_<판>.txt`가 짝이다.
+- 시험: `tests/test_window.py`
 
 ## score (순서 8a·8b·8c, 채점 v1은 순서 11b-1, 채점 v2는 순서 11b-2, 채점 v3은 순서 11d, 검사기 v3·정한 차례는 순서 12)
 
@@ -192,7 +209,7 @@ python -X utf8 -B -m prep score harness/settings/pilot2_v1.json --config prep/sc
     - 비교 목록의 판 ID가 판 설정 파일에 없으면 2로 멈춘다. 판 설정 파일에는 있지만 그 단계에 없는 판이 든 비교는 "-"다. 그래서 11d 판(c11·c12, 판 설정 v1에만 있음)의 비교는 `score_v3_pilot3.json`에 따로 둔다(주 c11 − c02, 보조 c12 − c11·c12 − c02).
     - 의도 절 표(`questions/intent_clauses_v0.json`)는 틀 문장 파일처럼 관문 3(순서 12)에 커밋했다(그 전에는 git 밖). 표나 틀 문장 파일이 없으면 ⓪ 부당 거절만 "-"이고 한 줄을 찍는다.
     - 같은 실수 표의 단계가 매기는 단계와 같으면 재발은 "-"이고 한 줄을 찍는다(제 표로 저를 재지 않는다).
-- **채점 지문:** "이름  해시" 줄(code, score, answers, questions, k10, templates, 쓴 표 intent_clauses·mistakes, 검사기 v1·v2 기록이면 listings_input)을 이은 글의 SHA-256이다. code는 prep·picker의 `.py`(tests 빼고)를 하네스 `Fingerprint.tree`와 같은 꼴로 센 값이다. 줄 끝을 LF로 맞춰 세므로 Windows와 리눅스에서 같다.
+- **채점 지문:** "이름  해시" 줄(code, score, answers, questions, k10, templates, 쓴 표 intent_clauses·mistakes, 검사기 v1·v2 기록이면 listings_input, 설정에 `files.data`가 있으면 data)을 이은 글의 SHA-256이다. code는 prep·picker의 `.py`(tests 빼고)를 하네스 `Fingerprint.tree`와 같은 꼴로 센 값이다. 줄 끝을 LF로 맞춰 세므로 Windows와 리눅스에서 같다.
 - **남기는 것:** `<files.out>/<stage>/score/`의 `runs.jsonl`(계획의 실행마다 한 줄), `summary.tsv`(판마다 한 줄, 채점 지문·판정 지문), `metrics.tsv`(판·갈래·이름·분자·분모), `stats.tsv`(갈래·이름·결과·칸·문항·값·하한·상한·값(분수)·빈 뽑기), `report.md`(사람이 읽는 표). runs 아래라 git 밖이다.
     - 질문·답·판정 이유·매물 이름·⓪의 절 글은 쓰지 않는다. 실행 ID, 문항 ID·키, 코드, 수만 쓴다.
     - `score.tmp/`에 다 쓴 뒤 옛 `score/`와 바꾼다. 같은 입력이면 같은 바이트다(파이썬 3.11·3.12·3.13, CRLF로 꺼낸 기록에서도).

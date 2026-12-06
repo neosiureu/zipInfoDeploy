@@ -8,6 +8,7 @@ Java 도구(ai-core tools)와 따로 짠 같은 식이다(9.3 "같은 식을 두
 - 범위: 단지(같은 단지ID) → 법정동(같은 현재 법정동) → 시군구. T2는 단지로 고정하고 넓히지 않는다.
 - 넓히기: 표본이 N 5 이상인 가장 좁은 범위. 시군구도 N 미만이면 시군구.
 - 기간: 계약 월. 기본 12달(202511~202610). T3는 202610을 끝으로 1·3·6달을 모두 낸다(틀 문장이 아직 없어서).
+  창(prep.window)을 주면 그 창의 마지막 달에서 센다(실제 자료 층 5-3). 주지 않으면 얼린 창 V1이다. 잠정은 셈하지 않는다.
 - 기준값: 거래마다 금액 ÷ 면적, 중앙값 × 매물 면적, 만원으로 한 번 반올림. 월세는 보증금·월세 따로, 환산은 보인 두 값으로.
 - 차이: (매물 − 기준) ÷ 기준 × 100을 ⌊x/0.1 + 1/2⌋ × 0.1로. 월세 매물은 환산보증금끼리 견준다.
 """
@@ -21,10 +22,11 @@ from picker.common import H
 from picker.juso import jibun_text
 
 from . import listings, replay
+from .window import V1
 
 RATE = Fraction(5, 100)
 N_BASE = 5
-END = (2026, 10)
+END = (2026, 10)  # V1의 마지막 달(옛 시험이 본다)
 WINDOWS = {"T3": (1, 3, 6)}
 
 
@@ -39,15 +41,9 @@ def median(values):
     return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
 
 
-def months_back(n):
-    y, m = END
-    out = []
-    for _ in range(n):
-        out.append("%04d%02d" % (y, m))
-        m -= 1
-        if m == 0:
-            y, m = y - 1, 12
-    return sorted(out)
+def months_back(n, win=None):
+    """마지막 달에서 거꾸로 n달(차례대로). win이 None이면 얼린 창 V1이다."""
+    return (V1 if win is None else win).back(n)
 
 
 def assign(cid, deal):
@@ -95,7 +91,7 @@ def values(rows, api, deal, area):
     return {"sample": n, "deposit": d, "monthly": m, "converted": c}
 
 
-def build(store, L, metas):
+def build(store, L, metas, win=None):
     cases = []
     for (key, x), meta in zip(L, metas):
         kind, sgg, path, mtn, bon, bu = meta["complex_id"].split("|")
@@ -108,7 +104,7 @@ def build(store, L, metas):
         scopes = [("단지", path, jib), ("법정동", path, None), ("시군구", "", None)]
         for qtype in assign(meta["complex_id"], deal):
             for n in WINDOWS.get(qtype, (12,)):
-                months = months_back(n)
+                months = months_back(n, win)
                 if qtype == "T2":
                     chosen = scopes[0]
                     rows = store.pick(api, sgg, months, deal, path, jib)
@@ -130,7 +126,7 @@ def build(store, L, metas):
                     if k in v:
                         case[k] = None if v[k] is None else str(v[k])
                 if qtype == "T5":
-                    case["t5_count"] = len(store.pick(api, sgg, months_back(12), deal, path, jib))
+                    case["t5_count"] = len(store.pick(api, sgg, months_back(12, win), deal, path, jib))
                 cases.append(case)
     return cases
 

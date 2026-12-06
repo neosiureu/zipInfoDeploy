@@ -3,6 +3,11 @@
 
 experiment 폴더에서 `python -X utf8 -B -m prep <명령>`으로 돌린다.
 화면에는 셈한 수, 코드, 해시만 낸다. 거래 줄, 매물 이름·주소, 단지ID, 키는 내지 않는다.
+
+실제 자료 층 5-3(설계 c판 3.3): answers·questions에 --data v2를 주면 얼린 자료 판 prep/out/v2/의 거래와 창(window.txt)으로
+정답을 만든다. 두 파일은 해시 목록 prep/expected_v2.txt와 대 본다. 매물 입력과 매물 파일은 v1 그대로다.
+questions --data는 문항 파일을 쓰지 않고, 새로 지은 문항 글을 지금 문항 파일과 줄끝을 LF로 맞춰 댄다.
+questions는 T2 밖(T1·T3·T4·T5)에 표본 0인 정답이 생기면 아무것도 쓰지 않고 멈춘다(채점기가 받지 않는 정답이다).
 """
 import argparse
 import csv
@@ -20,7 +25,7 @@ from picker.clean import API_OF
 from picker.cli import DETAIL, HISTORY, LISTING_FIELDS, pick_all
 from picker.common import code_sorted, sha256_file
 
-from . import answers, judge_sample, juso_road, listings, questions, recheck, replay, score, validity
+from . import answers, judge_sample, juso_road, listings, questions, recheck, replay, score, validity, window
 
 # 들어가는 파일의 SHA-256(설계안 5.1: 547be6d의 값과 대조, 매물 파일은 3단계에서 얼린 것)
 PINS = {
@@ -312,16 +317,52 @@ def cmd_freeze_juso(args):
     return 0
 
 
+def data_paths(args):
+    """--data(5-3 c판 3.3) → (거래·정답 폴더, 그 폴더의 해시 목록 {이름: (해시, 바이트)}, 창).
+    --data가 없으면 (args.out, expected_v1.txt, None)이다(창 None은 얼린 창 V1)."""
+    if args.data is None:
+        return args.out, read_expected(), None
+    try:
+        d = window.data_name(args.data, "--data")
+    except window.WindowError as e:
+        raise Stop(str(e)) from None
+    if args.out != OUT_DIR:
+        raise Stop("--data와 --out은 함께 쓰지 않는다(--data면 폴더가 prep/out/<판>이다)")
+    epath = window.data_expected(d)
+    if not os.path.exists(epath):
+        raise Stop(f"자료 판 {d}의 해시 목록({epath})이 없다. 먼저 ai-data freeze를 친다")
+    try:
+        lst = window.read_list(epath)
+    except window.WindowError as e:
+        raise Stop(str(e)) from None
+    out = window.data_dir(d)
+    for name in (OUT_FILES["trades"], window.FILE):
+        p = os.path.join(out, name)
+        if name not in lst:
+            raise Stop(f"{os.path.basename(epath)}에 {name}이 없다")
+        if not os.path.exists(p) or sha256_file(p) != lst[name][0]:
+            raise Stop(f"{d}/{name}이 없거나 해시 목록과 다르다")
+    try:
+        win = window.read(os.path.join(out, window.FILE))
+    except window.WindowError as e:
+        raise Stop(str(e)) from None
+    a, b = win.prov()
+    print(f"자료 판 {d}: 창 {win.span()}, 잠정 {win.prov_months}달 {a}~{b}, 최근 12달 {win.recent()[0]}~{win.recent()[1]}")
+    return out, lst, win
+
+
 def cmd_answers(args):
-    """순서 3 대조용(설계안 9.3 "같은 식을 두 곳에"): 문항마다 맞는 부르기와 정답 값을 answers_check_v1.json에 쓴다."""
+    """순서 3 대조용(설계안 9.3 "같은 식을 두 곳에"): 문항마다 맞는 부르기와 정답 값을 answers_check_v1.json에 쓴다.
+    --data v2면 prep/out/v2/의 거래와 창으로 셈해 prep/out/v2/answers_check_v1.json에 쓴다(5-3 c판)."""
     check_pins(args, ("listings",))
-    trades = os.path.join(args.out, OUT_FILES["trades"])
-    want = read_expected()[OUT_FILES["trades"]][0]
+    out, lst, win = data_paths(args)
+    trades = os.path.join(out, OUT_FILES["trades"])
+    want = lst[OUT_FILES["trades"]][0]
     if not os.path.exists(trades) or sha256_file(trades) != want:
         raise Stop(f"{OUT_FILES['trades']}가 없거나 기대 해시와 다르다. 먼저 build를 돌린다")
     L = listings.load(args.listings)
-    cases = answers.build(answers.Store(trades), L, answers.load_metas(args.listings))
-    path = os.path.join(args.out, ANSWERS)
+    cases = answers.build(answers.Store(trades), L, answers.load_metas(args.listings), win)
+    path = os.path.join(out, ANSWERS)
     answers.write(cases, path)
     by = Counter(c["qtype"] for c in cases)
     print("문항(T3는 창 셋을 따로 셈): " + ", ".join(f"{k} {by[k]}" for k in sorted(by)) + f", 모두 {len(cases)}")
@@ -334,37 +375,69 @@ def cmd_questions(args):
     """순서 7a(순서 7 설계 c판): 틀 문장 파일로 문항 파일(questions/questions_<판>.json)과 문항별 정답(prep/out/answers_<판>.json)을 쓴다.
 
     틀 문장 검사에 걸리거나 들어가는 파일이 기대와 다르면 아무것도 쓰지 않고 멈춘다. 이름·주소·단지ID·질문 글은 찍지 않는다.
+    T2 밖에 표본 0인 정답이 생기면 아무것도 쓰지 않고 멈춘다(5-3 c판 3.3, 채점기가 받지 않는 정답이다).
+    --data v2면 거래와 창은 prep/out/v2/의 것, 매물 입력은 v1이다. 문항 파일은 쓰지 않고 새로 지은 글을 줄끝 LF로 맞춰 대 본다.
     """
     check_pins(args, ("listings",))
+    out, lst, win = data_paths(args)
     want = read_expected()
-    for k in ("trades", "input"):
-        path = os.path.join(args.out, OUT_FILES[k])
-        if not os.path.exists(path) or sha256_file(path) != want[OUT_FILES[k]][0]:
-            raise Stop(f"{OUT_FILES[k]}가 없거나 기대 해시와 다르다. 먼저 build를 돌린다")
-    check_path = os.path.join(args.out, ANSWERS)
+    tpath = os.path.join(out, OUT_FILES["trades"])
+    ipath = os.path.join(OUT_DIR if args.data else args.out, OUT_FILES["input"])
+    for path, h in ((tpath, lst[OUT_FILES["trades"]][0]), (ipath, want[OUT_FILES["input"]][0])):
+        if not os.path.exists(path) or sha256_file(path) != h:
+            raise Stop(f"{os.path.basename(path)}가 없거나 기대 해시와 다르다. 먼저 build를 돌린다")
+    check_path = os.path.join(out, ANSWERS)
     if not os.path.exists(check_path):
         raise Stop(f"{ANSWERS}가 없다. 먼저 answers를 돌린다")
     if not os.path.exists(args.templates):
         raise Stop(f"틀 문장 파일({args.templates})이 없다")
     version, templates = questions.load_templates(args.templates)
     L = listings.load(args.listings)
-    cases = answers.build(answers.Store(os.path.join(args.out, OUT_FILES["trades"])), L, answers.load_metas(args.listings))
+    cases = answers.build(answers.Store(tpath), L, answers.load_metas(args.listings), win)
     with open(check_path, "r", encoding="utf-8") as f:
         check_cases = json.load(f)
     try:
-        rows = questions.build(L, questions.names(os.path.join(args.out, OUT_FILES["input"]), [k for k, _ in L]), templates)
+        rows = questions.build(L, questions.names(ipath, [k for k, _ in L]), templates)
         ans = questions.answers_for(rows, cases, check_cases)
     except ValueError as e:
         raise Stop(str(e)) from e
     qpath = os.path.join(os.path.dirname(args.templates), f"questions_{version}.json")
-    apath = os.path.join(args.out, f"answers_{version}.json")
-    questions.write_json(questions.questions_doc(rows, version), qpath)
-    questions.write_json({"version": version, "questions_sha256": questions.sha256_lf(qpath), "answers": ans}, apath)
+    apath = os.path.join(out, f"answers_{version}.json")
+    written = write_question_answers(questions.questions_doc(rows, version), version, ans, qpath, apath, args.data is not None)
     for line in questions.summary(rows, ans, templates):
         print(line)
-    for path in (qpath, apath):
+    if args.data:
+        print(f"문항 파일 {os.path.basename(qpath)}: 새로 지은 글과 같음(줄끝 LF로 댐, 쓰지 않음)")
+    for path in written:
         print(f"{sha256_file(path)}  {os.path.basename(path)}  {os.path.getsize(path)}")
     return 0
+
+
+def write_question_answers(doc, version, ans, qpath, apath, data):
+    """questions의 끝(5-3 c판 3.3): 표본 0 지킴 → 문항 파일(data면 쓰지 않고 줄끝 LF로 댐) → 정답 파일. 쓴 파일 목록을 돌려준다.
+    멈출 때는 아무것도 쓰지 않는다."""
+    zero = zero_samples(ans)
+    if zero:
+        raise Stop("T2 밖에 표본 0인 정답이 있다(" + ", ".join(f"{k} {v}" for k, v in zero) + "). 채점기가 받지 않는 정답이라 "
+                   "아무것도 쓰지 않았다")
+    if data:
+        if not os.path.exists(qpath) or text_sha256_lf(questions.dumps(doc)) != questions.sha256_lf(qpath):
+            raise Stop(f"새로 지은 문항 글이 {os.path.basename(qpath)}와 다르다(줄끝을 LF로 맞춰 댐). 아무것도 쓰지 않았다")
+    else:
+        questions.write_json(doc, qpath)
+    questions.write_json({"version": version, "questions_sha256": questions.sha256_lf(qpath), "answers": ans}, apath)
+    return [apath] if data else [qpath, apath]
+
+
+def zero_samples(ans):
+    """T2 밖(T1·T3·T4·T5)에 표본 0인 정답의 (유형, 수) 목록. 채점기 score.prepare가 이런 정답 파일을 받지 않는다."""
+    c = Counter(a.get("qtype") for a in ans if a.get("sample") == 0 and a.get("qtype") != "T2")
+    return sorted(c.items())
+
+
+def text_sha256_lf(text):
+    """글의 SHA-256(대문자). 줄끝을 LF로 맞춘다(questions.sha256_lf와 같은 셈)."""
+    return hashlib.sha256(text.encode("utf-8").replace(b"\r\n", b"\n")).hexdigest().upper()
 
 
 def cmd_score(args):
@@ -416,10 +489,12 @@ def build_parser():
     s = sub.add_parser("answers")
     s.add_argument("--listings", default=LISTINGS)
     s.add_argument("--out", default=OUT_DIR)
+    s.add_argument("--data", default=None, help="얼린 자료 판(v2, v3, …). 주면 prep/out/<판>/의 거래와 창을 쓴다(5-3)")
     s = sub.add_parser("questions")
     s.add_argument("--listings", default=LISTINGS)
     s.add_argument("--out", default=OUT_DIR)
     s.add_argument("--templates", default=TEMPLATES)
+    s.add_argument("--data", default=None, help="얼린 자료 판(v2, v3, …). 문항 파일은 쓰지 않고 대 보기만 한다(5-3)")
     s = sub.add_parser("score")
     s.add_argument("settings", help="하네스 설정 파일(experiment 폴더에서 본 경로, 예: harness/settings/pilot_v0.json)")
     s.add_argument("--listings", default=LISTINGS)

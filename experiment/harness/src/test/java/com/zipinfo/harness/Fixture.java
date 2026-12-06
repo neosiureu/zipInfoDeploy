@@ -134,11 +134,16 @@ final class Fixture {
 
     /** 저장소의 pilot_v0.json을 바탕으로 고친 설정. */
     static RunSettings settings(Consumer<ObjectNode> edit) throws IOException {
+        return RunSettings.parse(settingsJson(edit));
+    }
+
+    /** settings와 같은 글(파일로 써서 Main에 넘길 때). */
+    static String settingsJson(Consumer<ObjectNode> edit) throws IOException {
         ObjectNode n = (ObjectNode) M.readTree(Files.readString(EXP.resolve("harness/settings/pilot_v0.json"), StandardCharsets.UTF_8));
         ObjectNode sel = (ObjectNode) n.get("select");
         sel.putArray("reps").add(1);
         edit.accept(n);
-        return RunSettings.parse(n.toString());
+        return n.toString();
     }
 
     static void variants(ObjectNode n, String... ids) {

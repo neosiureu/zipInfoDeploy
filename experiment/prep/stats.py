@@ -25,6 +25,7 @@ from picker.common import H, u64
 
 from . import metrics as M
 from . import score as S
+from . import window as window_mod
 
 OUTCOMES = ("완전 정답", "수사 모두 실패", "수사 뺀", "판정 없는 실행 뺀", "소요시간(초)")
 STATS_HEAD = ("갈래", "이름", "결과", "칸", "문항", "값", "하한", "상한", "값(분수)", "빈 뽑기")
@@ -361,6 +362,8 @@ def decision_lines(D, res, mm, vinfo):
 
 def report_text(ctx, D, res, tally, mlines):
     s, cfg = ctx["s"], ctx["cfg"]
+    # 잠정 기간 말의 길이는 창을 따른다(실제 자료 층 5-3 c판). 창이 없는 옛 길은 V1(두 달)이라 글이 전과 같다.
+    prov_word = (cfg.get("data_window") or window_mod.V1).prov_word()
     B = D["B"]
     lo = -(-B // 40)
     vinfo = {v["id"]: v for v in D["variants"]}
@@ -371,7 +374,7 @@ def report_text(ctx, D, res, tally, mlines):
     out = [f"# 채점 보고: 단계 {s['stage']} ({s['split']})", "",
            f"- 설정 판 {s['version']}, 완전 정답 {cfg['version']}(판정을 {'넣음' if cfg['full_with_judge'] else '뺌. 판정 답함은 보조로 1절 표에만 낸다'}). "
            f"채점 지문 {ctx['print'][:12]}, 판정 지문 {jp}",
-           "- 완전 정답은 주 정의 (다)다(" + ("같은 길이의 통계 claim이 있는 기간 말과 잠정 두 달 말을 받음"
+           "- 완전 정답은 주 정의 (다)다(" + (f"같은 길이의 통계 claim이 있는 기간 말과 잠정 {prov_word} 달 말을 받음"
                                            if cfg["version"] == "v3" else "같은 길이의 통계 claim이 있는 기간 말만 받음") + "). 비교 정의 둘은 (가) 수사 모두 실패(기간 말까지), "
            "(나) 수사 뺀이다. 셋 다 수사 사전 v1로 세고 자리표시자 꼴을 본다"
            + (". 방향 자리 뒤 말이 갈래 표에 없으면(DIRECTION_PLACE) 셋 모두 실패다." if cfg["version"] == "v3" else "."),

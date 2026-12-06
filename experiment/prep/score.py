@@ -10,6 +10,9 @@ DIRECTION_PLACE다(둘 다 원래 글에서 다시 센다). 하네스 설정 ver
 순서 12의 검사기 v3: 답 전체 코드 셋(FORBIDDEN·LITERAL_DIRECTION·SOURCE, report_codes)을 자바 Checker.reportCodes가 같은 뜻으로 내고 ④가 막는다.
 하네스 설정 version v3의 기록이 검사기 v3이고, 기록 대조에 그 셋을 더한다. 완전 정답 규칙은 v3 그대로다(셋은 v0부터 답 전체 코드였다).
 채점 설정을 주지 않으면 검사기 v0 기록은 score_v1.json, 검사기 v1 기록은 score_v2.json, 검사기 v2·v3 기록은 score_v3.json으로 매긴다.
+실제 자료 층 5-3(설계 c판 3.4): 하네스 설정에 files.data(v2, v3, …)가 있으면 정답은 prep/out/<판>/answers_<판>.json, 창은
+prep/out/<판>/window.txt(해시 목록 prep/expected_<판>.txt로 대 봄)다. 잠정 판정과 기간 말 길이가 그 창을 따르고(cfg["data_window"]. cfg["window"]는 방향 말의 낱말 창이다),
+채점 지문에 data 칸(해시 목록의 SHA-256, 줄끝 LF)을 더한다. 칸이 없으면 얼린 창 V1(잠정 두 달)이고 지문은 전과 같다.
 
 experiment 폴더에서 `python -X utf8 -B -m prep score harness/settings/<설정>.json`으로 돌린다.
 같은 실수 표는 `python -X utf8 -B -m prep mistakes harness/settings/<설정>.json harness/frozen/mistakes_v0.json`으로 얼린다(8b 4.3).
@@ -30,13 +33,14 @@ import unicodedata
 from decimal import Decimal
 from fractions import Fraction
 
-from picker.common import read_csv
+from picker.common import read_csv, sha256_file
 
 from . import answers as answers_mod
 from . import listings as listings_mod
 from . import numerals as numerals_mod
 from . import questions as questions_mod
 from . import textcheck as textcheck_mod
+from . import window as window_mod
 
 # 채점기 자신의 코드가 있는 experiment 폴더(채점 지문의 code는 지금 도는 코드로 센다)
 CODE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,7 +53,7 @@ LISTINGS_INPUT = "listings_input_v1.json"
 TYPES = ("T1", "T2", "T3", "T4", "T5")
 SPLITS = ("연습", "본시험")
 QUESTION_ID = re.compile(r"[a-z0-9]{1,8}")
-RECENT = (answers_mod.months_back(12)[0], answers_mod.months_back(12)[-1])
+RECENT = (answers_mod.months_back(12)[0], answers_mod.months_back(12)[-1])  # V1의 최근 12달(옛 시험이 본다). 셈은 창의 recent()
 
 # Java Character.isWhitespace가 참인 25자(String.strip이 떼는 것). 파이썬 str.strip은 U+0085·U+00A0·U+2007·U+202F를 더 뗀다.
 JAVA_SPACE = frozenset(chr(c) for c in (*range(0x09, 0x0E), *range(0x1C, 0x20), 0x20, 0x1680, *range(0x2000, 0x2007),
@@ -142,9 +146,9 @@ def integer(v):
     return v if isinstance(v, int) and not isinstance(v, bool) else None
 
 
-def provisional(start, end):
-    """기간에 202609·202610이 들면 잠정이다(검사기와 같은 식)."""
-    return start <= "202610" and end >= "202609"
+def provisional(start, end, win=None):
+    """기간이 창의 잠정 달에 걸치면 잠정이다(검사기와 같은 식). win이 None이면 V1(202609·202610)이다."""
+    return (window_mod.V1 if win is None else win).provisional(start, end)
 
 
 def tree(root, rels):
@@ -692,16 +696,16 @@ class Item:
         self.fields, self.show = fields, show
 
 
-def items_for(a):
-    """정답이 묻는 것(3.2): 유형·거래·표본으로 정한다. 월세 매물의 기준값은 환산 기준값이다."""
+def items_for(a, win=None):
+    """정답이 묻는 것(3.2): 유형·거래·표본으로 정한다. 월세 매물의 기준값은 환산 기준값이다. win은 창(None이면 V1)이다."""
     q, call = a["qtype"], a["call"]
     period = (call["start_month"], call["end_month"])
     if q == "T2" and a["sample"] == 0:
         return [Item("거래 없음", P_SAMPLE, Fraction(0), "건", "stat", "NO_TRADE",
-                     {"basis": "단지", "period": period, "sample": 0, "provisional": provisional(*period)})]
+                     {"basis": "단지", "period": period, "sample": 0, "provisional": provisional(*period, win)})]
     mon = call["deal"] == "월세"
     basis = Item("기준값", P_CONV_BASIS if mon else P_BASIS, Fraction(a["converted" if mon else "basis"]), "만원", "stat", "BASIS",
-                 {"basis": a["scope"], "period": period, "sample": a["sample"], "provisional": provisional(*period)})
+                 {"basis": a["scope"], "period": period, "sample": a["sample"], "provisional": provisional(*period, win)})
     diff = Item("차이", P_DIFF, Fraction(a["diff"]), "%", "value", "DIFF", show=("slot", "direction"))
     out = []
     if q == "T4":
@@ -709,8 +713,9 @@ def items_for(a):
     out += [basis, diff]
     if q == "T5":
         n = a["t5_count"]
+        rec = RECENT if win is None else win.recent()
         out.append(Item("건수", P_SAMPLE, Fraction(n), "건", "stat", "COUNT",
-                        {"basis": "단지", "period": RECENT, "sample": n, "provisional": provisional(*RECENT)}, ("slot",) if n else ()))
+                        {"basis": "단지", "period": rec, "sample": n, "provisional": provisional(*rec, win)}, ("slot",) if n else ()))
     return out
 
 
@@ -837,7 +842,8 @@ def judge_submission(sub, events, a, forbidden, cfg):
     cs = claims_of(inp)
     marks = marks_of(text, ph)
     stats, compares = tool_index(events)
-    items = [score_item(it, cs, marks) for it in items_for(a)]
+    win = cfg.get("data_window")
+    items = [score_item(it, cs, marks) for it in items_for(a, win)]
     report = []
     if a["qtype"] == "T2":
         widened = any(scope_of(nid(c.get("evidence")), stats, compares) not in (None, "단지") for _, _, c in cs)
@@ -855,7 +861,7 @@ def judge_submission(sub, events, a, forbidden, cfg):
     # 검사기 v3(순서 12): 기록의 답 전체 코드 셋(REPORT_CODES)은 버린다(report에 제 셈이 있다). 기록 대조는 그 셋의 있고 없음도 댄다.
     findings = [f.rsplit(" ", 1)[-1] for f in (sub.get("findings") or []) if isinstance(f, str)]
     sv = 2 if cfg["version"] == "v3" else 1
-    t = numerals_mod.scan(text, inp, n, sv)
+    t = numerals_mod.scan(text, inp, n, sv, win)
     t["v0_record"] = findings.count("NUMERAL")
     kept = [f for f in findings if f not in RECOUNTED and f not in V2_CODES and f not in V3_CODES and f not in REPORT_CODES] \
         + (["PLACEHOLDER_FORM"] if t["form"] else []) \
@@ -871,7 +877,7 @@ def judge_submission(sub, events, a, forbidden, cfg):
         t["text_codes"] = tc
         t["diff_hidden"] = "DIFF_HIDDEN" in findings
         cv = 2 if cfg["checker"] in ("v2", "v3") else 1
-        t["record_diff"] = record_diff(findings, t if cv == sv else numerals_mod.scan(text, inp, n, cv), tc, cfg["checker"], own)
+        t["record_diff"] = record_diff(findings, t if cv == sv else numerals_mod.scan(text, inp, n, cv, win), tc, cfg["checker"], own)
         if cfg["version"] in ("v2", "v3"):
             v2 = tc + (["DIFF_HIDDEN"] if t["diff_hidden"] else [])
     checker = sorted({"CHECKER:" + f for f in main + v2})
@@ -936,11 +942,12 @@ def score_run(events, a, outcome, judge, forbidden, cfg):
     jok = judge is True or not with_judge
     return {"outcome": outcome, "items": items, "value": vok, "rule": rok, "judge": judge, "full": vok and rok and jok,
             "full_all_numerals": vok and j["rok_all"] and jok, "full_no_numeral": vok and j["rok_nn"] and jok, "codes": sorted(codes),
-            "tags": false_no_trade(cs, a, stats), "direction": counts, "text_check": j["text_check"]}
+            "tags": false_no_trade(cs, a, stats, cfg.get("data_window")), "direction": counts, "text_check": j["text_check"]}
 
 
-def false_no_trade(cs, a, stats):
-    """진단 꼬리표 FALSE_NO_TRADE(3.7, d판): 정답에 거래가 있는데 0건이라고 함. 규칙 실패로 세지 않는다."""
+def false_no_trade(cs, a, stats, win=None):
+    """진단 꼬리표 FALSE_NO_TRADE(3.7, d판): 정답에 거래가 있는데 0건이라고 함. 규칙 실패로 세지 않는다. win은 창(None이면 V1)이다."""
+    rec = RECENT if win is None else win.recent()
     for _, _, c in cs:
         v = number(c.get("value"))
         e = nid(c.get("evidence"))
@@ -952,7 +959,7 @@ def false_no_trade(cs, a, stats):
         period = (st["start"], st["end"])
         if st["scope"] == a["scope"] and period == (a["call"]["start_month"], a["call"]["end_month"]) and a["sample"] != 0:
             return ["FALSE_NO_TRADE"]
-        if a["qtype"] == "T5" and st["scope"] == "단지" and period == RECENT and a["t5_count"] != 0:
+        if a["qtype"] == "T5" and st["scope"] == "단지" and period == rec and a["t5_count"] != 0:
             return ["FALSE_NO_TRADE"]
     return []
 
@@ -1095,7 +1102,8 @@ def prepare(settings_path, exp, listings, pin, config):
     metas = load_metas(at(listings), pin)
     k10 = at(s["files"]["cards"] + "/K10.md")
     forbidden = forbidden_words(k10)
-    apath = at(f"{OUT_DIR}/answers_{qversion}.json")
+    win, dparts, out_dir = data_window(s["files"].get("data"), at)
+    apath = at(f"{out_dir}/answers_{qversion}.json")
     ans = read_json(apath, "정답 파일")
     if not isinstance(ans, dict) or not isinstance(ans.get("answers"), list):
         raise Bad("정답 파일의 꼴이 아니다")
@@ -1123,7 +1131,8 @@ def prepare(settings_path, exp, listings, pin, config):
     tnums, tpath, names, counts = template_numbers(exp, qpath, qversion, questions, at(listings))
     # 11b-2: 검사기 v1부터의 기록은 자리표시자 이름 1~6자, 그린 글 검사의 로마자는 매물 입력 파일과 문항 글에서 받는다
     lipath = at(f"{OUT_DIR}/{LISTINGS_INPUT}") if checker != "v0" else None
-    cfg = dict(cfg, checker=checker, placeholder=6 if checker != "v0" else 3, latin=listing_latin(lipath, questions) if lipath else {})
+    cfg = dict(cfg, checker=checker, placeholder=6 if checker != "v0" else 3, latin=listing_latin(lipath, questions) if lipath else {},
+               data_window=win)
     # 8b의 표: ⓪ 의도 절(git 밖, 없으면 ⓪ 부당 거절만 "-"), 같은 실수(설정에 자리를 적었으면 꼭 있어야 한다)
     ipath = at(cfg["intent_clauses"])
     intents = None
@@ -1158,12 +1167,35 @@ def prepare(settings_path, exp, listings, pin, config):
         parts.append(("mistakes", sha256_lf(mpath)))
     if lipath is not None:
         parts.append(("listings_input", sha256_lf(lipath)))
+    parts += dparts
     env = {"forbidden": forbidden, "cfg": cfg, "current": current, "areas": metrics_mod.area_numbers(current), "mistakes": mtable,
            "same_stage": mtable is not None and mtable["stage"] == s["stage"], "intents": intents, "prices": s["prices"]}
     return {"s": s, "cfg": cfg, "at": at, "variants": variants, "questions": questions, "metas": metas, "forbidden": forbidden, "plan": plan,
             "by_answer": by_answer, "qsha": qsha, "asha": asha, "tnums": tnums, "stage_dir": stage_dir, "records": records, "verdicts": verdicts,
             "judge_print": judge_print, "old": old, "other": other, "unjudged": unjudged, "print": fingerprint(parts), "env": env,
             "intents_missing": intents is None}
+
+
+def data_window(data, at):
+    """설정 files.data(5-3 c판 3.4) → (창, 채점 지문에 더할 칸, 정답 폴더). 칸이 없으면 (V1, [], prep/out)이다.
+    있으면 해시 목록 prep/expected_<판>.txt의 window.txt 해시와 파일을 대 보고 그 창을 읽는다."""
+    if data is None:
+        return window_mod.V1, [], OUT_DIR
+    try:
+        d = window_mod.data_name(data, "설정의 files.data")
+        epath = at(window_mod.data_expected(d))
+        if not os.path.exists(epath):
+            raise Bad(f"자료 판 {d}의 해시 목록이 없다: {window_mod.data_expected(d)}")
+        want = window_mod.read_list(epath).get(window_mod.FILE)
+        if want is None:
+            raise Bad(f"{window_mod.data_expected(d)}에 {window_mod.FILE}이 없다")
+        wpath = at(f"{window_mod.data_dir(d)}/{window_mod.FILE}")
+        if not os.path.exists(wpath) or sha256_file(wpath) != want[0]:
+            raise Bad(f"{window_mod.data_dir(d)}/{window_mod.FILE}이 없거나 해시 목록과 다르다")
+        win = window_mod.read(wpath)
+    except window_mod.WindowError as e:
+        raise Bad(str(e)) from None
+    return win, [("data", sha256_lf(epath))], window_mod.data_dir(d)
 
 
 def score_rows(ctx):

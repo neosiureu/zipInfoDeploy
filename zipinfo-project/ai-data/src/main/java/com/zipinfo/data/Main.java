@@ -10,6 +10,7 @@ import com.zipinfo.data.history.CodegoClient;
 import com.zipinfo.data.juso.JusoClient;
 import com.zipinfo.data.replay.Build;
 import com.zipinfo.data.replay.ReplayBuild;
+import com.zipinfo.data.version.Freeze;
 import com.zipinfo.data.version.HistoryCheck;
 import com.zipinfo.data.version.Probe;
 import com.zipinfo.data.version.Root;
@@ -64,6 +65,8 @@ import java.util.Map;
  * <li>{@code history-check --root <자료 뿌리> --experiment <폴더>}: 법정동 이력을 한 번 확인한다(code.go.kr 쪽을 얼린 쪽과 같은
  *     조건으로 받아 얼린 이력 표와 바이트로 댄다). 같으면 0, 다르면 1, 못 받으면 3. make도 새 판의 창 끝날이 확인한 날보다
  *     뒤면 받기 전에 같은 확인을 한다.</li>
+ * <li>{@code freeze --root <자료 뿌리> --experiment <폴더> --data v2 [--id <판 ID>]}(5-3 설계 c판 5절): 판 하나(주지 않으면 지금 판)를
+ *     prep/out/v2/에 바이트 그대로 얼리고 창 파일(창과 잠정 길이)과 해시 목록 prep/expected_v2.txt를 쓴다. 이미 있으면 멈춘다.</li>
  * </ul>
  * 시험만 쓰는 인자: {@code --molit-base <주소>}, {@code --juso-url <주소>}, {@code --codego-base <주소>}(가짜 서버).
  */
@@ -105,6 +108,10 @@ public final class Main {
                 }
                 case "history-check":
                     return HistoryCheck.command(settings(options(rest, "root", "experiment"), out, env));
+                case "freeze": {
+                    Map<String, String> o = options(rest, List.of("id"), "root", "experiment", "data");
+                    return Freeze.run(new Root(Path.of(o.get("root"))), Path.of(o.get("experiment")), o.get("data"), o.get("id"), out);
+                }
                 case "list":
                     return Versions.list(new Root(Path.of(options(rest, "root").get("root"))), out);
                 case "diff": {
@@ -146,7 +153,8 @@ public final class Main {
                     + " | list|release|prune --root <자료 뿌리> | use --root <자료 뿌리> --id <판 ID>"
                     + " | store --root <자료 뿌리> --experiment <폴더>"
                     + " | diff --root <자료 뿌리> --old <판 ID> --new <판 ID>"
-                    + " | history-check --root <자료 뿌리> --experiment <폴더>");
+                    + " | history-check --root <자료 뿌리> --experiment <폴더>"
+                    + " | freeze --root <자료 뿌리> --experiment <폴더> --data v2 [--id <판 ID>]");
             return 2;
         } catch (Stop e) {
             out.println("멈춤: " + scrub(e.getMessage(), env));
@@ -211,6 +219,11 @@ public final class Main {
     private static final List<String> OPTIONAL = List.of("molit-base", "juso-url", "codego-base");
 
     private static Map<String, String> options(String[] a, String... need) {
+        return options(a, List.of(), need);
+    }
+
+    /** optional: 이 명령에서만 받는 칸(없어도 된다). */
+    private static Map<String, String> options(String[] a, List<String> optional, String... need) {
         Map<String, String> m = new LinkedHashMap<>();
         for (int i = 0; i + 1 < a.length; i += 2) {
             if (!a[i].startsWith("--")) {
@@ -227,7 +240,7 @@ public final class Main {
             }
         }
         for (String k : m.keySet()) {
-            if (!List.of(need).contains(k) && !OPTIONAL.contains(k)) {
+            if (!List.of(need).contains(k) && !OPTIONAL.contains(k) && !optional.contains(k)) {
                 throw new Stop("모르는 인자: --" + k);
             }
         }

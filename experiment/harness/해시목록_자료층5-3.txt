@@ -1,0 +1,25 @@
+# 실제 자료 층 5-3 커밋 해시목록 a판 (2026-12-05). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# 파이썬(prep)과 하네스가 같은 창 파일(prep/out/<자료 판>/window.txt, 한 줄 '첫 달~끝 달 잠정 길이')을 읽는다. 자료 판을 주지 않으면 얼린 창 V1(202311~202610, 잠정 두 달) 그대로다.
+# prep: window.py(새), answers·questions --data, 채점 설정 files.data(채점 지문에 data 칸), 잠정 판정과 report 글이 창의 잠정 길이를 따름, T2 밖 표본 0이면 정답을 쓰지 않음. clean_ref.build --window.
+# 하네스: 설정 files.data(DataVersion), v2 창 검사 줄, v2 정답 교차 대조, 창 파일의 잠정 길이가 엔진(2달)과 다르면 run이 모델을 부르지 않고 멈춤. ai-data: freeze 명령, VersionWindow.PROV_MONTHS = 3. ai-core·카드·문항·옛 단계 설정은 그대로다.
+B8EF26984B874C5F466F074A863DCF821CEBE8AA4742BEB0AD2A850C3E44CE1A  experiment/clean_ref/build.py
+5F318CF7F683DEFDADA487EA1A9FBCF4FAA466A325854AE041FBC7971DEAE166  experiment/harness/src/main/java/com/zipinfo/harness/DataVersion.java
+571746C25EA3B5FC023B3B60E68D3C049DC1C97183F99180F15782DECEDCBB10  experiment/harness/src/main/java/com/zipinfo/harness/Inputs.java
+9EF61385C4A6BCD7A5B42185F3EF88F2863FE9C83A1FF94C8C787321127C7F84  experiment/harness/src/main/java/com/zipinfo/harness/Main.java
+49E61DF05FA330214C2B3913703E005ADC568F7EA73ECC1239B761F9D8D4BC77  experiment/harness/src/main/java/com/zipinfo/harness/RunSettings.java
+9FDCA186B7BC90BD830CAAE1CEF68471169341EFDC7D9ABD0B4F43A1327110BF  experiment/harness/src/test/java/com/zipinfo/harness/AnswersCrossCheckTest.java
+1B120CC689B1BE0B5BFD5F0D43E5F9D7D347E418600667A8D7006964EDDDDF4D  experiment/harness/src/test/java/com/zipinfo/harness/DataVersionTest.java
+8A0CBBA118FE679ABB823A3244915CA6236C6094F731850EEC32F1B8528DBC2F  experiment/harness/src/test/java/com/zipinfo/harness/Fixture.java
+6144B8066DBDEC54742F42B6D711CF78C13185CD6F1AB2CC4EAC3B7D073DE92F  experiment/harness/src/test/java/com/zipinfo/harness/V2DataCheckTest.java
+A605EA1FB2F8E9FADAF251362BF030C14E482F8F34A1BF3E560A5C31DD09DA2D  experiment/prep/README.md
+7CB51DDF04BA7A84C3958C622DAF15B47655CB525C6AED8B84C6A7308A97AE3A  experiment/prep/answers.py
+AE5E64150D7E9F446113A01FF58D896C6917513ABAB918A19860A63009A210AA  experiment/prep/cli.py
+79DDB544E703B427DD6BCA6903A1867D2E209ABA9255DB1133D96BC3473143CE  experiment/prep/numerals.py
+D19F7FB99440CC0003D52110A924E6853DC529FEB38980E7072C3660DB4422C4  experiment/prep/score.py
+0FEDDA12F2A83A312DD07A7B10F7E92859A252E7B8784900A28373428AA2D03A  experiment/prep/stats.py
+8B2BE35529DFA25951E0B379E9448CF3C2BFEAB19E908B2EC2123112C580A0B3  experiment/prep/tests/test_window.py
+C2D2025EBE5066C8EDB957638387CD0C7977CC8164657B2767C4FDDD84AF2E1C  experiment/prep/window.py
+6F68464C3438BBD9AA70D46FBEFA1BCB929739CE30C53BC5EE0B191F3D9A4FF0  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/Main.java
+5778FDF52A9C9D74F5C139298592F32BAC38B8FC8B2369163C307AB5DE539E3D  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/Freeze.java
+3F5CF975F52E9C5755557B30DE8D7130A523431F9106D4BC1588FA18AE2040EB  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/VersionWindow.java
+95448312AACF0D77D569EEFB979B5EAA8DF95346FCC154C62EFD2789E16CF548  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/FreezeLabTest.java

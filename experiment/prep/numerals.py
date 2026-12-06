@@ -10,9 +10,12 @@
 - 글 검사 v2(순서 11d, 채점 v3과 검사기 v2 기록의 대조): 잠정 두 달 말을 받고(그 문장에 '잠정', 잠정 달에 걸친 통계 claim),
   방향 자리 뒤의 빈칸·탭 다음 문장부호를 끝으로 본다. 자바 Checker(periodOk·afterKind)와 같은 예문 묶음(tests/data/rules_v2.json)으로 시험한다.
   ver를 주지 않으면 v1 그대로다.
+- 잠정 달과 잠정 기간 말의 길이는 창(prep.window)에서 읽는다(실제 자료 층 5-3 c판). 창을 주지 않으면 얼린 창 V1(잠정 두 달)이다.
 """
 import re
 from fractions import Fraction
+
+from .window import V1 as WINDOW_V1
 
 SP = "[ \\t\\n\\x0b\\f\\r]"
 PLACEHOLDER = re.compile(r"\{([가-힣]{1,3})(\.방향)?\}")  # 검사기 v0(score.PLACEHOLDER)
@@ -55,6 +58,7 @@ AFTER_WORDS = ("입니다", "이다", "이고", "이며")
 END_MARKS = frozenset(".,!?·()~-\n\r")
 NOT_IN_TABLE = "표에 없음"
 # 글 검사 v2(순서 11d): 잠정 달과 그 길이(자바 Checker의 PROV_FROM·PROV_TO·PROV_MONTHS), 문장 나눔(자바 Checker.sentenceAt)
+# 상수는 얼린 창 V1의 값이다(옛 시험이 본다). 셈은 창에서 읽는다(prov_claim·scan의 win).
 PROV_FROM, PROV_TO, PROV_MONTHS = "202609", "202610", 2
 SENTENCE_ENDS = re.compile(r"[.!?\n]")
 
@@ -131,13 +135,15 @@ def claim_slots(inp):
     return out
 
 
-def prov_claim(inp):
-    """잠정 달(PROV_FROM~PROV_TO)에 걸친 통계 claim이 있는가(글자 차례로 견준다, 자바 Checker.prov와 같다). claim의 provisional 칸은 보지 않는다."""
+def prov_claim(inp, win=None):
+    """잠정 달(창의 잠정 첫 달~끝 달)에 걸친 통계 claim이 있는가(글자 차례로 견준다, 자바 Checker.prov와 같다).
+    claim의 provisional 칸은 보지 않는다. win이 None이면 V1이다."""
+    pf, pt = (WINDOW_V1 if win is None else win).prov()
     cs = inp.get("stat_claims") if isinstance(inp, dict) else None
     for c in cs if isinstance(cs, list) else []:
         if isinstance(c, dict):
             a, b = c.get("start_month"), c.get("end_month")
-            if isinstance(a, str) and isinstance(b, str) and a <= PROV_TO and b >= PROV_FROM:
+            if isinstance(a, str) and isinstance(b, str) and a <= pt and b >= pf:
                 return True
     return False
 
@@ -169,9 +175,10 @@ def after_kind(rest, ver=1):
     return NOT_IN_TABLE
 
 
-def scan(text, inp, n=3, ver=1):
+def scan(text, inp, n=3, ver=1, win=None):
     """원래 글 하나를 본다. inp는 그 제출의 input(claim의 기간과 slot을 쓴다). n은 바른 자리표시자 이름의 길이 상한(3이나 6)이다.
-    ver는 글 검사 판이다(1, 또는 2 = 잠정 두 달 말을 받고 방향 자리 뒤 빈칸 다음 문장부호를 끝으로 봄).
+    ver는 글 검사 판이다(1, 또는 2 = 잠정 기간 말을 받고 방향 자리 뒤 빈칸 다음 문장부호를 끝으로 봄).
+    win은 창이다(잠정 달과 잠정 기간 말의 길이, None이면 V1의 두 달).
 
     - form: 바른 자리표시자를 다 지운 뒤 '{'나 '}'가 남음(PLACEHOLDER_FORM)
     - truncated: 남은 중괄호 묶음 가운데, 안의 이름(끝 '.방향'은 뗌)이 n+1자 이상 한글이고 앞 1~n자가 그 제출의 claim slot과 같은 것이 있음
@@ -192,7 +199,8 @@ def scan(text, inp, n=3, ver=1):
         if len(name) > n and HANGUL.fullmatch(name) and any(name.startswith(s) for s in slots if 1 <= len(s) <= n):
             truncated = True
     lengths = claim_months(inp)
-    prov = ver >= 2 and prov_claim(inp)
+    w = WINDOW_V1 if win is None else win
+    prov = ver >= 2 and prov_claim(inp, w)
     blanked = ph.sub(" ", text)
     periods, numerals = [], 0
     for m in V1.finditer(blanked):
@@ -203,7 +211,7 @@ def scan(text, inp, n=3, ver=1):
         v = value_of(token)
         n = v * PERIOD_UNITS[unit] if v is not None else None
         n = int(n) if n is not None and n.denominator == 1 and n >= 1 else None
-        ok = n is not None and (n in lengths or (prov and n == PROV_MONTHS and "잠정" in sentence_at(blanked, m.start())))
+        ok = n is not None and (n in lengths or (prov and n == w.prov_months and "잠정" in sentence_at(blanked, m.start())))
         periods.append([n, ok])
     after = {}
     for m in ph.finditer(text):

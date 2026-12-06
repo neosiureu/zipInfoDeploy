@@ -120,6 +120,11 @@ public final class Main {
                     out.println("ANTHROPIC_API_KEY 환경 변수가 없다");
                     return 2;
                 }
+                String mismatch = DataVersion.engineMismatch(experiment, s);
+                if (mismatch != null) {
+                    out.println(mismatch);
+                    return 2;
+                }
                 Files.createDirectories(dir);
                 try (OutputStream file = Files.newOutputStream(dir.resolve("run.log"), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                      PrintStream log = tee(out, file)) {

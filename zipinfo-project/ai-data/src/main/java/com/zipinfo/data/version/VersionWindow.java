@@ -23,10 +23,14 @@ import java.util.regex.Pattern;
  *     처음 창 그대로다.</li>
  * <li>다 만든 판은 version.txt의 {@code 창} 줄이 그 판의 창이다. 판을 열 때(VersionStore)와 store가 그 줄을 읽는다.</li>
  * <li>import는 얼린 원문의 창(DataFiles.WINDOW_V1) 그대로다.</li>
+ * <li>판 창의 잠정 길이는 규칙 값 {@link #PROV_MONTHS}(세 달, 실제 자료 층 5-3 c판)다. 지금은 freeze가 얼린 자료의 창 파일에 적을 때만 쓴다.
+ *     ai-core Window가 이 길이를 받는 것(엔진의 잠정)은 5-4 앞의 자바 묶음이다. version.txt에는 길이를 적지 않는다(7번에서 정한다).</li>
  * </ul>
  */
 public final class VersionWindow {
     public static final String FILE = "window.txt";
+    /** 판 창의 잠정 길이(실제 자료 층 5-3 c판 2절): 4-2에서 셋째 달의 바뀐 몫이 두 API에서 1%를 넘어 세 달로 넓혔다. 얼린 창 V1은 두 달 그대로다. */
+    public static final int PROV_MONTHS = 3;
     private static final DateTimeFormatter YM = DateTimeFormatter.ofPattern("yyyyMM");
     private static final Pattern TEXT = Pattern.compile("([0-9]{6})~([0-9]{6})");
 
