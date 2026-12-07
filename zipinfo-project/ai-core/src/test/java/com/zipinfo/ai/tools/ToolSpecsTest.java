@@ -39,7 +39,7 @@ class ToolSpecsTest {
                 + "기준값은 고른 거래마다 전용면적 ㎡당 금액을 내어 그 중앙값에 매물 전용면적을 곱한 값(만원)이다. 월세는 보증금·월세·환산 기준값을 낸다. "
                 + "값마다 근거 ID(S1.기준 꼴)가 붙는다. 달별 건수는 그 코드로 받은 전체 건수다.", specs.get(1).description());
         assertEquals("AA7C809F5515C3BF9F5381E2E6553A57A99DC811FF6F6511450AB90A1B94E106", digest(specs));
-        List<ToolSpecs.Spec> other = ToolSpecs.all(new Window("202401", "202612"));
+        List<ToolSpecs.Spec> other = ToolSpecs.all(new Window("202401", "202612", 2));
         assertTrue(other.get(1).description().startsWith("국토교통부 아파트·연립다세대·오피스텔 실거래 자료(계약 월 202401~202612)에서 "));
         for (int i = 0; i < specs.size(); i++) {
             if (i != 1) {

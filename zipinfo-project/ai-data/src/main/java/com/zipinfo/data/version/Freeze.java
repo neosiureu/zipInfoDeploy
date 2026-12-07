@@ -65,9 +65,9 @@ public final class Freeze {
                 throw new Stop("다 만든 판이 아니다(상태 " + info.fields.get("상태") + "): " + vid);
             }
             Window w = VersionWindow.of(info);
-            int n = VersionWindow.PROV_MONTHS;
+            int n = w.provMonths();
             String windowLine = VersionWindow.text(w) + " " + n;
-            out.println("얼릴 판 " + vid + " | 창 " + VersionWindow.text(w) + " | 잠정 " + n + "달 " + provFrom(w, n) + "~" + w.last()
+            out.println("얼릴 판 " + vid + " | 창 " + VersionWindow.text(w) + " | 잠정 " + n + "달 " + w.provFrom() + "~" + w.provTo()
                     + " | 파일 " + info.files.size() + "개와 version.txt, window.txt → prep/out/" + data);
             if (Files.exists(part)) {
                 FileOps.deleteTree(part);
@@ -130,11 +130,5 @@ public final class Freeze {
         } else {
             throw new IOException(name + "이 판 폴더에 없다");
         }
-    }
-
-    /** 잠정 첫 달(마지막 달에서 n달). */
-    static String provFrom(Window w, int n) {
-        int last = Integer.parseInt(w.last().substring(0, 4)) * 12 + Integer.parseInt(w.last().substring(4)) - 1 - (n - 1);
-        return String.format("%04d%02d", last / 12, last % 12 + 1);
     }
 }

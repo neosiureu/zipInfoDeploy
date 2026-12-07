@@ -16,7 +16,8 @@ import java.util.Objects;
 /**
  * 지금 판을 엔진처럼 열어 본다(읽기만, 3단계 설계 b판 7절의 마지막 확인). VersionStore로 열고 묶음·거래·유효성 줄 수를 낸다.
  * 실험 폴더에 순서 2 결과(prep/out)가 있으면 DataFiles.load(실험 폴더)로도 열어, 묶음 수·묶음마다 거래 수·유효성 판정이 같은지 댄다.
- * 판의 창이 DataFiles.WINDOW_V1이 아니면 대지 않는다(창이 다르면 묶음부터 다르다, 5단계 d판 3절).
+ * 판의 창(첫 달~마지막 달)이 DataFiles.WINDOW_V1과 다르면 대지 않는다(창이 다르면 묶음부터 다르다, 5단계 d판 3절).
+ * 잠정 길이는 대지 않는다(판은 규칙 값, 재생 자료는 두 달이다. 대는 묶음·거래·유효성은 잠정과 상관없다, 자바 묶음).
  */
 public final class StoreCheck {
     private StoreCheck() {}
@@ -34,7 +35,7 @@ public final class StoreCheck {
             Window w = VersionWindow.of(VersionInfo.read(v.resolve(VersionInfo.NAME)));
             out.println("판 " + p.id() + "을 열었다: 창 " + VersionWindow.text(w) + ", 묶음 " + t.bundleCount() + ", 거래 "
                     + trades(t, bundles) + ", 유효성 줄 " + (validity.size() - 1));
-            if (!w.equals(DataFiles.WINDOW_V1)) {
+            if (!VersionWindow.text(w).equals(VersionWindow.text(DataFiles.WINDOW_V1))) {
                 out.println("판의 창이 " + VersionWindow.text(DataFiles.WINDOW_V1) + "가 아니라 DataFiles.load(실험 폴더)와 대지 않았다");
                 return 0;
             }

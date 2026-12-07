@@ -12,12 +12,12 @@ import java.util.Map;
 /**
  * experiment 폴더에서 도구 자료를 읽는다. 순서 2 결과는 prep/expected_v1.txt의 SHA-256과, 이력 표는 못박은 값과 대 보고 다르면 멈춘다.
  * 주소 얼린 파일(frozen/juso_road_v1.csv)은 순서 2-4 뒤에 생긴다. 없으면 빈 주소 표를 쓴다(모든 검색이 SNAPSHOT_MISS).
- * 재생 구현의 창 값은 WINDOW_V1이다(실제 자료 층 1-②). 창 값 파일은 5단계에서 만든다.
+ * 재생 구현의 창 값은 WINDOW_V1이다(실제 자료 층 1-②, 잠정 두 달). 얼린 자료 판(v2부터)의 창은 창 파일이 정한다(하네스 DataVersion).
  */
 public final class DataFiles {
     public static final String HISTORY_SHA256 = "9DD686B01C0E93D6BE366A43653B0BA527739C7CA2EEAA0D380F5A56A35A9BFF";
-    /** 재생 자료(순서 2 결과, 2026-11-10에 얼린 스냅샷)의 창 값: 계약 월 202311~202610, 잠정 202609·202610, 이력 창 20231101~20261031. */
-    public static final Window WINDOW_V1 = new Window("202311", "202610");
+    /** 재생 자료(순서 2 결과, 2026-11-10에 얼린 스냅샷)의 창 값: 계약 월 202311~202610, 잠정 두 달 202609·202610, 이력 창 20231101~20261031. */
+    public static final Window WINDOW_V1 = new Window("202311", "202610", 2);
 
     private DataFiles() {}
 

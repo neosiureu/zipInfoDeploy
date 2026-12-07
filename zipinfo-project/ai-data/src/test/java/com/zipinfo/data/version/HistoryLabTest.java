@@ -112,13 +112,13 @@ class HistoryLabTest {
     @Test
     void theCheckIsDueWhenTheWindowEndsAfterTheCheckedDay() throws Exception {
         assertFalse(HistoryCheck.due(DataFiles.WINDOW_V1, HistoryCheck.FROZEN_DAY), "얼린 창(끝 10/31)은 확인할 때가 아니다(import)");
-        Window dec = new Window("202312", "202611");
+        Window dec = new Window("202312", "202611", 3);
         assertEquals(LocalDate.of(2026, 11, 30), HistoryCheck.endDay(dec));
         assertTrue(HistoryCheck.due(dec, HistoryCheck.FROZEN_DAY));
         assertTrue(HistoryCheck.due(dec, LocalDate.of(2026, 11, 29)));
         assertFalse(HistoryCheck.due(dec, LocalDate.of(2026, 11, 30)));
         assertFalse(HistoryCheck.due(dec, LocalDate.of(2026, 12, 3)));
-        assertTrue(HistoryCheck.due(new Window("202401", "202612"), LocalDate.of(2026, 12, 3)));
+        assertTrue(HistoryCheck.due(new Window("202401", "202612", 3), LocalDate.of(2026, 12, 3)));
 
         Path dir = tmp.resolve("history");
         Files.createDirectories(dir);

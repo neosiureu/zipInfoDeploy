@@ -200,6 +200,36 @@ class TestScoreWindow(unittest.TestCase):
         self.assertEqual(score.items_for(dict(a, call=dict(a["call"], start_month="202511", end_month="202610")))[-1].fields["period"],
                          score.RECENT)
 
+    def test_judging_reads_the_window_from_the_config(self):
+        """자바 묶음(상대 5-3 종합 검토 B): judge_submission·score_run이 설정의 data_window로 항목과 꼬리표를 짓는다."""
+        from decimal import Decimal
+        from prep.tests import test_score as base
+        cfg = dict(base.CFG, data_window=V2)
+
+        def run(qtype, start, end, prov, extra=(), cfgx=cfg, **kw):
+            a = base.answer(qtype, start=start, end=end, **kw)
+            st = [base.stat("나", 30000, "만원", "법정동", "S1.기준", 7, start, end, prov)] + list(extra)
+            text = base.TEXT + (" 같은 단지 거래는 {다}입니다." if extra else "")
+            ev = [base.ts("S1", "법정동", start, end), base.cp("C1", "S1.기준")] + list(extra_tools) + base.submitted(
+                text, st, [base.val("가", Decimal("12.5"), "%", "계산", "C1.차이")])
+            return score.score_run(ev, a, "SUBMITTED", True, base.FORBIDDEN, cfgx)
+
+        extra_tools = []
+        # T3 1달 202611: v2 창(잠정 202609~202611)이면 잠정이다. 창을 넘기지 않으면 V1(202609·202610)이라 잠정이 아니다.
+        self.assertEqual(run("T3", "202611", "202611", True, months=1)["codes"], [])
+        self.assertIn("PROVISIONAL", " ".join(run("T3", "202611", "202611", True, cfgx=base.CFG, months=1)["codes"]))
+        # T5 건수: 기간은 창의 최근 12달(202512~202611)이다
+        extra_tools = [base.ts("S2", "단지", "202512", "202611")]
+        count = base.stat("다", 3, "건", "단지", "S2.표본수", 3, "202512", "202611", True)
+        r = run("T5", "202512", "202611", True, [count], t5_count=3)
+        self.assertTrue(r["value"] and r["rule"], r["codes"])
+        r1 = run("T5", "202512", "202611", True, [count], cfgx=base.CFG, t5_count=3)
+        self.assertFalse(r1["value"] and r1["rule"], "V1이면 건수의 기간이 202511~202610이다")
+        # FALSE_NO_TRADE: 창의 최근 12달 단지 0건 claim
+        zero = base.stat("다", 0, "건", "단지", "S2.표본수", 0, "202512", "202611", True)
+        self.assertEqual(run("T5", "202512", "202611", True, [zero], t5_count=3)["tags"], ["FALSE_NO_TRADE"])
+        self.assertEqual(run("T5", "202512", "202611", True, [zero], cfgx=base.CFG, t5_count=3)["tags"], [])
+
     def test_answers_do_not_depend_on_n(self):
         store = answers.Store.__new__(answers.Store)
         store.by = {}
@@ -214,6 +244,24 @@ class TestScoreWindow(unittest.TestCase):
             self.assertEqual(two, three)
             self.assertEqual({c["call"]["end_month"] for c in three}, {"202611"})
             self.assertNotEqual(answers.build(store, L, metas), three, "창을 옮기면 달이 옮는다")
+
+    def test_the_t5_count_follows_the_window(self):
+        """자바 묶음(상대 5-3 종합 검토 C): T5 건수(t5_count)는 창의 최근 12달에서 센다(answers.build의 months_back(12, win))."""
+        cid = next(c for c in (f"apt|41591|가동|0|{b}|0" for b in range(1, 100)) if "T5" in answers.assign(c, "매매"))
+        bon = int(cid.split("|")[4])
+        store = answers.Store.__new__(answers.Store)
+        store.by = {}
+        for ym, k in (("202511", 1), ("202611", 2)):
+            store.by[("apt_trade", "41591", ym)] = [("매매", "가동", 0, bon, 0, Fraction(84), str(30000 + i), "", "") for i in range(k)]
+        L = [("L01", {"exclusiveArea": "84", "stockSellPrice": "320000000", "stockFeeMonth": "0"})]
+        metas = [{"complex_id": cid, "deal": "매매", "split": "연습"}]
+
+        def t5(win):
+            return [(c["call"]["start_month"], c["call"]["end_month"], c["t5_count"]) for c in answers.build(store, L, metas, win)
+                    if c["qtype"] == "T5"]
+
+        self.assertEqual(t5(V2), [("202512", "202611", 2)], "v2 창의 최근 12달에는 202611의 둘만 든다")
+        self.assertEqual(t5(None), [("202511", "202610", 1)], "V1이면 202511의 하나만 든다")
 
 
 class TestCliPieces(unittest.TestCase):

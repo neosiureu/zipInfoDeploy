@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.zipinfo.ai.data.Listing;
 import com.zipinfo.ai.data.ListingMeta;
+import com.zipinfo.ai.data.Window;
 import com.zipinfo.ai.tools.DataSet;
 import com.zipinfo.ai.tools.Fixture;
 import com.zipinfo.ai.tools.RunState;
@@ -185,6 +186,28 @@ class ReportTest {
         ObjectNode old = report("최근 두 달은 잠정치입니다. 기준값 {가}보다 {나} {나.방향}.");
         ((ObjectNode) old.get("stat_claims").get(0)).put("start_month", "202608").put("end_month", "202608").put("provisional", false);
         assertEquals(List.of("PERIOD", "PERIOD_WORD"), codes(old, st), "잠정 달에 걸친 통계 claim이 없다");
+    }
+
+    @Test
+    void theCheckerUsesTheProvisionalLengthOfTheWindow() {
+        // 자바 묶음: 검사기(Checker.check)는 창의 잠정 길이로 잠정 기간 말을 받고 PROVISIONAL 처방 글을 짓는다. 재생 자료에 잠정 세 달 창을 씌운다.
+        RunState st = ran();
+        DataSet three = new DataSet(data.trades(), data.validity(), data.history(), data.addresses(), new Window("202311", "202610", 3));
+        assertEquals(List.of(), codes(report("최근 세 달은 잠정치라 바뀔 수 있습니다. 기준값 {가}보다 {나} {나.방향}."), st, three));
+        assertEquals(List.of("PERIOD_WORD"), codes(report("최근 두 달은 잠정치라 바뀔 수 있습니다. 기준값 {가}보다 {나} {나.방향}."), st, three),
+                "세 달 창에서는 두 달 말을 잠정 말로 받지 않는다");
+        ObjectNode wrong = report("기준값 {가}보다 {나} {나.방향}.");
+        ((ObjectNode) wrong.get("stat_claims").get(0)).put("provisional", false);
+        Report p = Report.parse(wrong);
+        List<Finding> f = Checker.check(p, st, three, Renderer.render(p, st));
+        assertEquals(List.of("PROVISIONAL"), f.stream().map(Finding::code).toList());
+        assertEquals("기간에 202608이나 202609나 202610이 들면 잠정이다", f.get(0).prescription());
+        assertEquals("기간에 202609나 202610이 들면 잠정이다", Checker.check(p, st, data, Renderer.render(p, st)).get(0).prescription(), "재생 창");
+    }
+
+    static List<String> codes(ObjectNode r, RunState st, DataSet d) {
+        Report p = Report.parse(r);
+        return Checker.check(p, st, d, Renderer.render(p, st)).stream().map(Finding::code).toList();
     }
 
     @Test

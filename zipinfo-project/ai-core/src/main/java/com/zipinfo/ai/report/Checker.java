@@ -8,6 +8,7 @@ import com.zipinfo.ai.tools.Evidence;
 import com.zipinfo.ai.tools.RunState;
 import com.zipinfo.ai.tools.StatsCall;
 import com.zipinfo.ai.tools.ToolSpecs;
+import com.zipinfo.ai.tools.Tools;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -30,8 +31,8 @@ import java.util.stream.Collectors;
  * </ul>
  * v1에서 바뀐 것 둘(순서 11d). 어느 판인지는 하네스 설정 version이 정한다(v2 = 검사기 v2, experiment/prep score.checker_of).
  * <ul>
- * <li>PERIOD_WORD: 잠정 두 달 말도 받는다. 길이가 Window.PROV_MONTHS(2)이고, 그 문장(자리표시자를 빈칸으로 바꾼 글을 . ! ? 줄바꿈으로 나눈 조각)에
- *     "잠정"이 있고, 기간이 창 값의 잠정 달(provFrom~provTo)에 걸친 통계 claim이 있으면 받는다.</li>
+ * <li>PERIOD_WORD: 잠정 기간 말도 받는다. 길이가 창의 잠정 길이(Window.provMonths, 재생 창은 두 달)이고, 그 문장(자리표시자를 빈칸으로 바꾼 글을
+ *     . ! ? 줄바꿈으로 나눈 조각)에 "잠정"이 있고, 기간이 창 값의 잠정 달(provFrom~provTo)에 걸친 통계 claim이 있으면 받는다.</li>
  * <li>DIRECTION_PLACE(새 코드): 방향 자리 바로 뒤 말이 갈래 표(afterKind)에 없다. 빈칸·탭 뒤의 문장부호는 끝으로 본다.</li>
  * </ul>
  * v2에서 바뀐 것(순서 12, 검사기 v3 = 하네스 설정 version v3): 채점의 답 전체 코드 셋을 같은 뜻으로 내서 ④가 막는다(reportCodes).
@@ -175,7 +176,7 @@ public final class Checker {
         for (NumeralsV1.Hit h : NumeralsV1.scan(blanked)) {
             if (!h.period()) {
                 out.add(new Finding("text", "NUMERAL", "답 글에 수를 낱말로 쓰지 않는다(" + h.word() + "). 값은 자리표시자와 claim으로 쓴다"));
-            } else if (!periodOk(h, blanked, lengths, anyProv)) {
+            } else if (!periodOk(h, blanked, lengths, anyProv, window.provMonths())) {
                 out.add(new Finding("text", "PERIOD_WORD", "기간 말(" + h.word() + ")의 길이가 통계 claim의 기간과 다르다. 기간 말을 빼거나 claim 기간과 같게 쓴다"));
             }
         }
@@ -339,15 +340,23 @@ public final class Checker {
     }
 
     /**
-     * PROVISIONAL 처방 글(④가 막으면 첫 처방으로 모델에 간다). 잠정 두 달은 창 값에서 받는다(실제 자료 층 1-②).
-     * 조사는 숫자의 끝소리(KoText.endSound: 숫자는 영·일·이·삼·사·오·육·칠·팔·구로 읽음)로 고른다. 받침이 없으면 나·가, 있으면 이나·이다.
-     * 재생 창이면 "기간에 202609나 202610이 들면 잠정이다"와 "기간에 202609·202610이 없으면 잠정이 아니다"로 전과 같다.
+     * PROVISIONAL 처방 글(④가 막으면 첫 처방으로 모델에 간다). 잠정 달은 창 값에서 받아 모두 적는다(실제 자료 층 1-②, 자바 묶음).
+     * 잠정이면 달을 "나"로 잇고, 아니면 "·"로 잇는다. 조사는 숫자의 끝소리(KoText.endSound: 숫자는 영·일·이·삼·사·오·육·칠·팔·구로 읽음)로 고른다.
+     * 받침이 없으면 나·가, 있으면 이나·이다. 재생 창(두 달)이면 "기간에 202609나 202610이 들면 잠정이다"와
+     * "기간에 202609·202610이 없으면 잠정이 아니다"로 전과 같다. 세 달이면 가운데 달도 적는다("기간에 202609나 202610이나 202611이 들면 잠정이다").
      */
     static String provisionalLine(boolean prov, Window window) {
-        String a = window.provFrom();
-        String b = window.provTo();
-        return prov ? "기간에 " + a + (vowelEnd(a) ? "나" : "이나") + " " + b + (vowelEnd(b) ? "가" : "이") + " 들면 잠정이다"
-                : "기간에 " + a + "·" + b + (vowelEnd(b) ? "가" : "이") + " 없으면 잠정이 아니다";
+        List<String> ms = Tools.months(window.provFrom(), window.provTo());
+        String last = ms.get(ms.size() - 1);
+        String end = vowelEnd(last) ? "가" : "이";
+        if (!prov) {
+            return "기간에 " + String.join("·", ms) + end + " 없으면 잠정이 아니다";
+        }
+        StringBuilder b = new StringBuilder("기간에 ");
+        for (String m : ms.subList(0, ms.size() - 1)) {
+            b.append(m).append(vowelEnd(m) ? "나" : "이나").append(' ');
+        }
+        return b.append(last).append(end).append(" 들면 잠정이다").toString();
     }
 
     private static boolean vowelEnd(String s) {
@@ -355,17 +364,17 @@ public final class Checker {
     }
 
     /**
-     * 기간 말이 받아지는가(검사기 v2): 길이를 셀 수 있고, 같은 길이의 통계 claim이 있거나 잠정 두 달 말이다
-     * (길이 Window.PROV_MONTHS, 그 문장에 "잠정", 잠정 달에 걸친 통계 claim이 있음 = anyProv). blanked는 자리표시자를 빈칸으로 바꾼 글이다.
+     * 기간 말이 받아지는가(검사기 v2): 길이를 셀 수 있고, 같은 길이의 통계 claim이 있거나 잠정 기간 말이다
+     * (길이가 창의 잠정 길이 provMonths, 그 문장에 "잠정", 잠정 달에 걸친 통계 claim이 있음 = anyProv). blanked는 자리표시자를 빈칸으로 바꾼 글이다.
      */
-    static boolean periodOk(NumeralsV1.Hit h, String blanked, Set<Integer> lengths, boolean anyProv) {
+    static boolean periodOk(NumeralsV1.Hit h, String blanked, Set<Integer> lengths, boolean anyProv, int provMonths) {
         if (h.months() == null) {
             return false;
         }
         if (lengths.contains(h.months())) {
             return true;
         }
-        return h.months() == Window.PROV_MONTHS && anyProv && sentenceAt(blanked, h.start()).contains("잠정");
+        return h.months() == provMonths && anyProv && sentenceAt(blanked, h.start()).contains("잠정");
     }
 
     /** text에서 at 자리가 든 문장: 앞뒤의 가장 가까운 . ! ? 줄바꿈 사이(그 글자는 빼고). */

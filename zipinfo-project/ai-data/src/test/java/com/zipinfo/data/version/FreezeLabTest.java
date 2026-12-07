@@ -71,6 +71,20 @@ class FreezeLabTest {
         }
     }
 
+    /** 자바 묶음(상대 5-3 종합 검토 C): 해시 목록만 있고 폴더가 없어도 멈추고, 아무것도 쓰지 않는다(목록도 그대로다). */
+    @Test
+    void aListWithoutTheFolderStopsAndWritesNothing() throws Exception {
+        try (Lab lab = Lab.b(tmp)) {
+            assertEquals(0, lab.make());
+            Path e = exp();
+            Path list = e.resolve("prep/expected_v2.txt");
+            Files.writeString(list, "# 남은 목록\n", StandardCharsets.UTF_8);
+            assertEquals("멈춤: 이미 있다(덮어쓰지 않는다): prep/out/v2 또는 prep/expected_v2.txt\n", freeze(lab, e, "--data", "v2"));
+            assertEquals(List.of(), list(e.resolve("prep/out")), "v2도 v2.part도 만들지 않는다");
+            assertEquals("# 남은 목록\n", Files.readString(list, StandardCharsets.UTF_8));
+        }
+    }
+
     static List<String> list(Path dir) throws Exception {
         try (var st = Files.list(dir)) {
             return st.map(p -> p.getFileName().toString()).sorted().toList();

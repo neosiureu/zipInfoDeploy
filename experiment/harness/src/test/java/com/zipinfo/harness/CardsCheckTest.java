@@ -30,7 +30,7 @@ class CardsCheckTest {
             "생각", "사고 과정", "단계별", "추론",
             "장치", "거절", "의도", "잠금", "게이트", "해마", "좋아요", "반사", "declare_intents", "search_cards", "read_card");
 
-    static final List<String> VERSIONS = List.of("v0", "v1");
+    static final List<String> VERSIONS = List.of("v0", "v1", "v2");
 
     static Cards cards() throws Exception {
         return cards("v0");
@@ -93,6 +93,40 @@ class CardsCheckTest {
         }
         assertEquals(List.of("K05:3", "K09:1"), withLog);
         assertTrue(Cards.render(b.get(4)).endsWith("\n\n## 기록\n\n" + b.get(4).log()), "모델에게 기록 층이 간다");
+    }
+
+    /**
+     * 자바 묶음: v2는 v1과 K05 핵심의 한 줄(마지막 두 달 → 세 달)만 다르다. K05가 말하는 잠정 길이는 v0·v1이 2, v2가 3이다.
+     * 파일 글은 줄끝을 LF로 맞춰 댄다(카드 지문과 같다). PC에서는 git이 v1을 CRLF로 꺼내고, 묶음 zip으로 푼 v2는 LF다.
+     */
+    @Test
+    void version2OnlyChangesTheProvisionalLength() throws Exception {
+        List<Card> a = cards("v1").all();
+        List<Card> b = cards("v2").all();
+        assertEquals(a.stream().map(Card::id).toList(), b.stream().map(Card::id).toList());
+        for (int i = 0; i < a.size(); i++) {
+            Card x = a.get(i);
+            Card y = b.get(i);
+            assertEquals(List.of(x.title(), x.englishTags(), x.koreanWords(), x.usage(), x.log()),
+                    List.of(y.title(), y.englishTags(), y.koreanWords(), y.usage(), y.log()), y.id());
+            if (!y.id().equals("K05")) {
+                assertEquals(x.core(), y.core(), y.id());
+                assertEquals(raw("v1", x).replace("\r\n", "\n"), raw("v2", y).replace("\r\n", "\n"), y.id());
+            }
+        }
+        List<String> l1 = raw("v1", a.get(4)).lines().toList();
+        List<String> l2 = raw("v2", b.get(4)).lines().toList();
+        assertEquals(l1.size(), l2.size());
+        List<Integer> diff = new ArrayList<>();
+        for (int i = 0; i < l1.size(); i++) {
+            if (!l1.get(i).equals(l2.get(i))) {
+                diff.add(i + 1);
+                assertEquals(l1.get(i).replace("자료의 마지막 두 달", "자료의 마지막 세 달"), l2.get(i));
+            }
+        }
+        assertEquals(List.of(10), diff, "K05의 10줄만 다르다");
+        assertEquals(List.of(2, 2, 3), List.of(DataVersion.cardProvMonths(cards("v0")), DataVersion.cardProvMonths(cards("v1")),
+                DataVersion.cardProvMonths(cards("v2"))));
     }
 
     /** 매물 이름·주소·가격이 카드에 없다. 실패해도 매물 키만 보인다. */

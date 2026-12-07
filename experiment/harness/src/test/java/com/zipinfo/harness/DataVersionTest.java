@@ -7,9 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.zipinfo.ai.cards.Cards;
 import com.zipinfo.ai.data.DataFiles;
 import com.zipinfo.ai.data.Hashes;
 import com.zipinfo.ai.data.Window;
+import com.zipinfo.ai.reflex.Memory;
 import com.zipinfo.ai.tools.DataSet;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,7 +24,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 실제 자료 층 5-3(설계 c판 4절): 설정 files.data, 얼린 자료 판(prep/out/v2/)을 읽는 길, 창 파일의 꼴, 검사 줄, run 지킴.
+ * 실제 자료 층 5-3(설계 c판 4절): 설정 files.data, 얼린 자료 판(prep/out/v2/)을 읽는 길, 창 파일의 꼴, 검사 줄.
+ * 자바 묶음: 창 파일의 잠정 길이가 ai-core Window로 가고, run 지킴은 카드 K05의 잠정 길이를 창 파일과 댄다.
  * 작은 v2 흉내는 임시 experiment 폴더에 Fixture의 재생 파일과 창 파일, 해시 목록을 둔다(법정동 이력은 저장소의 얼린 표).
  */
 class DataVersionTest {
@@ -55,11 +58,9 @@ class DataVersionTest {
 
     @Test
     void theWindowFileLine() {
-        DataVersion.WindowFile wf = DataVersion.parse("202312~202611 3\r\n", "x");
-        assertEquals(new Window("202312", "202611"), wf.window());
-        assertEquals(3, wf.provMonths());
-        assertEquals("202609", wf.provFrom());
-        assertEquals("202312~202611 3", wf.text());
+        Window w = DataVersion.parse("202312~202611 3\r\n", "x");
+        assertEquals(new Window("202312", "202611", 3), w);
+        assertEquals("202609", w.provFrom());
         assertEquals("202411", DataVersion.parse("202402~202501 3", "x").provFrom(), "해가 바뀜");
         assertEquals("202312", DataVersion.parse("202312~202611 36", "x").provFrom());
         for (String bad : new String[] {"202312~202611", "202312~202611 0", "202312~202611 03", "202312~202611  3", "202312~202611 3 3",
@@ -101,12 +102,11 @@ class DataVersionTest {
     void aDataVersionLoadsWithItsWindow() throws Exception {
         Path exp = mimic("202312~202611 3\n");
         DataSet d = DataVersion.load(exp, "v2");
-        assertEquals(new Window("202312", "202611"), d.window());
-        assertEquals("202610", d.window().provFrom(), "이 묶음의 엔진은 잠정 두 달로 센다");
+        assertEquals(new Window("202312", "202611", 3), d.window());
+        assertEquals("202609", d.window().provFrom(), "엔진이 창 파일의 길이(세 달)로 센다");
         assertTrue(d.trades().received("apt_trade", "41591", "202610") != null);
-        DataVersion.WindowFile wf = DataVersion.window(exp, "v2");
-        assertEquals("창 202312~202611, 잠정 3달 202609~202611(창 파일), 엔진 잠정 2달 202610~202611(자바 묶음에서 맞춘다)",
-                DataVersion.checkLine(wf));
+        assertEquals(d.window(), DataVersion.window(exp, "v2"));
+        assertEquals("창 202312~202611, 잠정 3달 202609~202611", DataVersion.checkLine(d.window()));
         Map<String, String> digests = new TreeMap<>();
         DataVersion.digests(exp, "v2", digests);
         assertEquals(List.of("v2/replay_bundles_v1.csv", "v2/replay_trades_v1.csv", "v2/validity_v1.csv", "v2/window.txt"),
@@ -129,7 +129,7 @@ class DataVersionTest {
         }
         Files.writeString(exp.resolve("prep/expected_v1.txt"), v1.toString(), StandardCharsets.UTF_8);
         assertEquals(DataFiles.WINDOW_V1, Inputs.dataSet(exp, Fixture.settings(n -> { })).window());
-        assertEquals(new Window("202312", "202611"), Inputs.dataSet(exp, withData("v2")).window());
+        assertEquals(new Window("202312", "202611", 3), Inputs.dataSet(exp, withData("v2")).window());
     }
 
     @Test
@@ -162,17 +162,30 @@ class DataVersionTest {
     }
 
     @Test
-    void theRunGuardStopsOnlyWhenTheLengthsDiffer() throws Exception {
+    void theRunGuardComparesTheCardsWithTheDataVersion() throws Exception {
         Path exp = mimic("202312~202611 3\n");
-        assertNull(DataVersion.engineMismatch(exp, Fixture.settings(n -> { })), "data가 없으면 지킴이 없다");
-        String m = DataVersion.engineMismatch(exp, withData("v2"));
-        assertEquals("멈춤: 자료 판 v2의 잠정 길이(3달)가 엔진의 잠정 길이(2달)와 다르다. 모델을 부르지 않았다(자바 묶음 뒤에 돌린다)", m);
-        Path v2 = exp.resolve("prep/out/v2");
-        Files.writeString(v2.resolve("window.txt"), "202312~202611 2\n", StandardCharsets.UTF_8);
+        DataSet v2 = DataVersion.load(exp, "v2");
+        RunSettings withV1Cards = Fixture.settings(n -> ((ObjectNode) n.get("files")).put("data", "v2").put("cards", "cards/v1"));
+        DataSet replay = Fixture.data(Files.createDirectories(tmp.resolve("replay")));
+        assertEquals(DataFiles.WINDOW_V1, replay.window());
+        assertNull(DataVersion.cardsMismatch(inputs(replay, "v1"), Fixture.settings(n -> { })), "재생 창(두 달)과 v1 카드");
+        assertNull(DataVersion.cardsMismatch(inputs(replay, "v0"), Fixture.settings(n -> { })), "재생 창(두 달)과 v0 카드");
+        assertEquals("멈춤: 카드(cards/v2) K05의 잠정 길이(3달)가 자료 판 v1의 잠정 길이(2달)와 다르다. 모델을 부르지 않았다",
+                DataVersion.cardsMismatch(inputs(replay, "v2"), Fixture.settings(n -> ((ObjectNode) n.get("files")).put("cards", "cards/v2"))));
+        assertEquals("멈춤: 카드(cards/v1) K05의 잠정 길이(2달)가 자료 판 v2의 잠정 길이(3달)와 다르다. 모델을 부르지 않았다",
+                DataVersion.cardsMismatch(inputs(v2, "v1"), withV1Cards));
+        assertNull(DataVersion.cardsMismatch(inputs(v2, "v2"), withV1Cards), "길이가 같으면 지나간다(카드는 Inputs의 것을 본다)");
+        Path v = exp.resolve("prep/out/v2");
+        Files.writeString(v.resolve("window.txt"), "202312~202611 2\n", StandardCharsets.UTF_8);
         String list = Files.readString(exp.resolve("prep/expected_v2.txt"), StandardCharsets.UTF_8);
         Files.writeString(exp.resolve("prep/expected_v2.txt"), list.replaceAll("(?m)^[0-9A-F]{64}(  window\\.txt  )[0-9]+$",
-                Hashes.sha256(v2.resolve("window.txt")) + "$1" + Files.size(v2.resolve("window.txt"))), StandardCharsets.UTF_8);
-        assertNull(DataVersion.engineMismatch(exp, withData("v2")), "길이가 같으면 돈다");
+                Hashes.sha256(v.resolve("window.txt")) + "$1" + Files.size(v.resolve("window.txt"))), StandardCharsets.UTF_8);
+        assertNull(DataVersion.cardsMismatch(inputs(DataVersion.load(exp, "v2"), "v1"), withV1Cards), "두 달 자료 판과 v1 카드");
         assertFalse(Files.exists(exp.resolve("harness")), "지킴은 아무것도 쓰지 않는다");
+    }
+
+    static Inputs inputs(DataSet data, String cards) throws IOException {
+        return new Inputs(data, Map.of(), Map.of(), List.of(), List.of(), Cards.load(Fixture.EXP.resolve("cards/" + cards)), null, Memory.EMPTY,
+                Fixture.digests("CODE", "CARDS"));
     }
 }

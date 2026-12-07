@@ -50,12 +50,12 @@ class WindowLabTest {
 
     @Test
     void theWindowComesFromTheKoreanDateOfTheVersionId() {
-        assertEquals(new Window("202312", "202611"), VersionWindow.forId("v20261204-031500"));
-        assertEquals(new Window("202312", "202611"), VersionWindow.forId("v20261201-000000"), "달 첫날 0시도 그 달");
-        assertEquals(new Window("202311", "202610"), VersionWindow.forId("v20261130-235959"), "11월 마지막 초는 얼린 창");
-        assertEquals(new Window("202401", "202612"), VersionWindow.forId("v20270105-030000"), "해가 바뀜");
+        assertEquals(new Window("202312", "202611", 3), VersionWindow.forId("v20261204-031500"));
+        assertEquals(new Window("202312", "202611", 3), VersionWindow.forId("v20261201-000000"), "달 첫날 0시도 그 달");
+        assertEquals(new Window("202311", "202610", 3), VersionWindow.forId("v20261130-235959"), "11월 마지막 초는 얼린 창");
+        assertEquals(new Window("202401", "202612", 3), VersionWindow.forId("v20270105-030000"), "해가 바뀜");
         assertEquals("202312~202611", VersionWindow.text(VersionWindow.forId("v20261204-031500")));
-        assertEquals(new Window("202312", "202611"), VersionWindow.parse(" 202312~202611\n", "x"));
+        assertEquals(new Window("202312", "202611", 3), VersionWindow.parse(" 202312~202611\n", "x"));
         assertThrows(Stop.class, () -> VersionWindow.parse("202312-202611", "x"));
         assertThrows(Stop.class, () -> VersionWindow.parse("202313~202611", "x"));
         assertThrows(Stop.class, () -> VersionWindow.parse(null, "x"));
@@ -77,7 +77,7 @@ class WindowLabTest {
             assertTrue(Files.readString(v.resolve("summary_v1.txt"), StandardCharsets.UTF_8).contains("\n창\t202312~202611\n"));
             assertFalse(Files.exists(v.resolve(VersionWindow.FILE)), "다 만든 판에는 window.txt를 남기지 않는다(창은 version.txt에)");
             try (VersionStore store = VersionStore.open(lab.root.dir, Lab.REAL_HISTORY, AddressBook.empty(), x -> { })) {
-                assertEquals(new Window("202312", "202611"), store.pin().data().window());
+                assertEquals(new Window("202312", "202611", 3), store.pin().data().window());
             }
             Path e = tmp.resolve("exp");
             Files.createDirectories(e.resolve("frozen/codego"));
@@ -105,7 +105,7 @@ class WindowLabTest {
             lab.screen();
             lab.molit.behavior(normal);
             lab.clock.advance(Duration.ofMinutes(1));
-            assertEquals(new Window("202401", "202612"), VersionWindow.forId(Root.newId(lab.clock)), "새로 만들었다면 1월 창");
+            assertEquals(new Window("202401", "202612", 3), VersionWindow.forId(Root.newId(lab.clock)), "새로 만들었다면 1월 창");
             assertEquals(0, lab.make());
             String s = lab.screen();
             assertTrue(s.startsWith("이어 받는 판 " + id + " (창 202312~202611)\n"), s);

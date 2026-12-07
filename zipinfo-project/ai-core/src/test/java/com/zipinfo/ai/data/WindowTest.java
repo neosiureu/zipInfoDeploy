@@ -50,7 +50,7 @@ class WindowTest {
         assertEquals(List.of(OLD_FIRST, OLD_LAST, OLD_PROV_FROM, OLD_PROV_TO), List.of(w.first(), w.last(), w.provFrom(), w.provTo()));
         assertEquals(List.of(OLD_WIN_START, OLD_WIN_END), List.of(w.historyStart(), w.historyEnd()));
         assertEquals(36, Tools.months(w.first(), w.last()).size());
-        assertEquals(2, Window.PROV_MONTHS);
+        assertEquals(2, w.provMonths());
     }
 
     @Test
@@ -58,19 +58,34 @@ class WindowTest {
         String[][] bad = {{null, "202610"}, {"202311", null}, {"2023-11", "202610"}, {"202311", "202613"}, {"202300", "202610"}, {"20231", "202610"},
                 {"202610", "202609"}, {"202610", "202610"}};
         for (String[] b : bad) {
-            assertThrows(IllegalArgumentException.class, () -> new Window(b[0], b[1]), b[0] + "~" + b[1]);
+            assertThrows(IllegalArgumentException.class, () -> new Window(b[0], b[1], 2), b[0] + "~" + b[1]);
         }
-        assertEquals("202609", new Window("202609", "202610").provFrom());
+        assertEquals("202609", new Window("202609", "202610", 2).provFrom());
+    }
+
+    /** 자바 묶음: 잠정 길이는 창마다의 값이다(기본값 없음). 1 이상, 창의 달 수 이하. */
+    @Test
+    void theProvisionalLengthIsPerWindow() {
+        Window v2 = new Window("202312", "202611", 3);
+        assertEquals(List.of("202609", "202611"), List.of(v2.provFrom(), v2.provTo()));
+        assertTrue(v2.provisional("202609", "202609") && v2.provisional("202610", "202610") && !v2.provisional("202601", "202608"));
+        assertEquals("202611", new Window("202312", "202611", 1).provFrom());
+        assertEquals("202312", new Window("202312", "202611", 36).provFrom());
+        assertEquals("202611", new Window("202611", "202611", 1).provFrom(), "한 달 창");
+        for (int n : new int[] {0, -1, 37}) {
+            assertThrows(IllegalArgumentException.class, () -> new Window("202312", "202611", n), String.valueOf(n));
+        }
+        assertTrue(!new Window("202312", "202611", 3).equals(new Window("202312", "202611", 2)), "길이가 다르면 다른 창이다");
     }
 
     @Test
     void derivedValuesAcrossYearsAndFebruary() {
-        assertEquals("202612", new Window("202601", "202701").provFrom());
-        assertEquals("20240229", new Window("202301", "202402").historyEnd());
-        assertEquals("20230228", new Window("202201", "202302").historyEnd());
-        assertEquals("20260430", new Window("202311", "202604").historyEnd());
-        assertEquals("20201231", new Window("202001", "202012").historyEnd());
-        assertEquals("20200101", new Window("202001", "202012").historyStart());
+        assertEquals("202612", new Window("202601", "202701", 2).provFrom());
+        assertEquals("20240229", new Window("202301", "202402", 2).historyEnd());
+        assertEquals("20230228", new Window("202201", "202302", 2).historyEnd());
+        assertEquals("20260430", new Window("202311", "202604", 2).historyEnd());
+        assertEquals("20201231", new Window("202001", "202012", 2).historyEnd());
+        assertEquals("20200101", new Window("202001", "202012", 2).historyStart());
     }
 
     @Test

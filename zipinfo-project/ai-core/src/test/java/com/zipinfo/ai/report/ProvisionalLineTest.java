@@ -34,7 +34,27 @@ class ProvisionalLineTest {
             {"202612", "기간에 202611이나 202612가 들면 잠정이다", "기간에 202611·202612가 없으면 잠정이 아니다"},
         };
         for (String[] x : want) {
-            Window w = new Window("202501", x[0]);
+            Window w = new Window("202501", x[0], 2);
+            assertEquals(x[1], Checker.provisionalLine(true, w));
+            assertEquals(x[2], Checker.provisionalLine(false, w));
+        }
+    }
+
+    /** 자바 묶음: 세 달이면 가운데 달까지 모두 적는다. 두 달 글은 그 꼴의 한 경우다. 한 달도 받는다. */
+    @Test
+    void everyProvisionalMonthIsWritten() {
+        Window v2 = new Window("202312", "202611", 3);
+        assertEquals("기간에 202609나 202610이나 202611이 들면 잠정이다", Checker.provisionalLine(true, v2));
+        assertEquals("기간에 202609·202610·202611이 없으면 잠정이 아니다", Checker.provisionalLine(false, v2));
+        Window one = new Window("202312", "202611", 1);
+        assertEquals("기간에 202611이 들면 잠정이다", Checker.provisionalLine(true, one));
+        assertEquals("기간에 202611이 없으면 잠정이 아니다", Checker.provisionalLine(false, one));
+        String[][] want = {
+            {"202701", "기간에 202611이나 202612나 202701이 들면 잠정이다", "기간에 202611·202612·202701이 없으면 잠정이 아니다"},
+            {"202702", "기간에 202612나 202701이나 202702가 들면 잠정이다", "기간에 202612·202701·202702가 없으면 잠정이 아니다"},
+        };
+        for (String[] x : want) {
+            Window w = new Window("202501", x[0], 3);
             assertEquals(x[1], Checker.provisionalLine(true, w));
             assertEquals(x[2], Checker.provisionalLine(false, w));
         }

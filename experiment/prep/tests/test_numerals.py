@@ -13,11 +13,13 @@ import unittest
 from fractions import Fraction
 
 from prep import numerals as N
+from prep import window as W
 from prep import score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CASES = os.path.join(HERE, "data", "numerals_v1.json")
 CASES_V2 = os.path.join(HERE, "data", "rules_v2.json")
+CASES_V2_PROV3 = os.path.join(HERE, "data", "rules_v2_prov3.json")
 JAVA = os.path.join(score.CODE_ROOT, os.pardir, "zipinfo-project", "ai-core", "src", "main", "java", "com", "zipinfo", "ai", "report",
                     "Numerals.java")
 WANT_KEYS = ["after", "form", "numerals", "periods", "truncated", "v0"]
@@ -48,6 +50,37 @@ class TestExampleSet(unittest.TestCase):
         self.assertTrue(any(p[0] is None for w in ws for p in w["periods"]))
         self.assertEqual({k for w in ws for k in w["after"]}, set(N.AFTER_KINDS))
         self.assertTrue(any(w["v0"] and not w["numerals"] and not w["periods"] for w in ws), "v0만 세는 것(자리표시자 이름)")
+
+
+class TestRulesV2Prov3(unittest.TestCase):
+    """자바 묶음: 잠정 세 달 창(묶음의 window 칸)의 예문 묶음. 자바 RulesV2Test도 같은 묶음을 본다."""
+
+    def load(self):
+        with open(CASES_V2_PROV3, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_every_case_gives_the_hand_set_answer(self):
+        doc = self.load()
+        self.assertEqual((doc["version"], doc["window"]), ("v2", "202312~202611 3"))
+        win = W.parse(doc["window"])
+        names = [c["name"] for c in doc["cases"]]
+        self.assertEqual((18, len(names)), (len(names), len(set(names))))
+        for c in doc["cases"]:
+            with self.subTest(name=c["name"]):
+                inp = {"stat_claims": c["stat_claims"]}
+                want = dict(c["want"])
+                self.assertEqual(want.pop("prov_claim"), N.prov_claim(inp, win))
+                g = N.scan(c["text"], inp, 6, 2, win)
+                self.assertEqual(want, {k: g[k] for k in ("periods", "numerals", "after")})
+
+    def test_the_set_turns_on_the_third_month(self):
+        """같은 예문을 같은 창의 두 달로 보면 판정이 바뀌는 것이 있다(셋째 달 claim, 세 달 말)."""
+        doc = self.load()
+        two = W.Window("202312", "202611", 2)
+        moved = [c["name"] for c in doc["cases"]
+                 if N.scan(c["text"], {"stat_claims": c["stat_claims"]}, 6, 2, two)["periods"] != c["want"]["periods"]]
+        self.assertIn("세 달, 셋째 달만 든 claim", moved)
+        self.assertIn("세 달, 같은 문장에 잠정(끝 달 claim)", moved)
 
 
 class TestRulesV2(unittest.TestCase):

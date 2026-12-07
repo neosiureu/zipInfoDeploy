@@ -139,6 +139,7 @@ python -X utf8 -B -m prep recheck harness/settings/<설정>.json [--expect FORBI
 - 정답은 N에 기대지 않는다(정답 셈에 잠정이 없고, 정답의 기간은 모두 마지막 달로 끝난다). N은 채점의 잠정 판정·기간 말 길이와 report 글에만 든다.
 - 자료 판 이름은 `v2`, `v3`, …이다(`v1`은 칸을 두지 않는 것이다). 폴더 `prep/out/<판>/`와 해시 목록 `prep/expected_<판>.txt`가 짝이다.
 - 시험: `tests/test_window.py`
+- 잠정 세 달 창의 기간 말은 자바 검사기(`Checker.periodOk`, 창의 잠정 길이)와 같은 예문 묶음 `tests/data/rules_v2_prov3.json`(창 `202312~202611 3`)으로 둘 다 시험한다(`tests/test_numerals.py`, 자바 `RulesV2Test`, 실제 자료 층 자바 묶음).
 
 ## score (순서 8a·8b·8c, 채점 v1은 순서 11b-1, 채점 v2는 순서 11b-2, 채점 v3은 순서 11d, 검사기 v3·정한 차례는 순서 12)
 

@@ -1,0 +1,41 @@
+# 실제 자료 층 자바 묶음 커밋 해시목록 a판 (2026-12-06). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# ai-core Window가 잠정 길이를 갖는다(재생 창 V1 2, 얼린 자료 판은 창 파일의 N, ai-data 판은 규칙 값 3). 검사기의 잠정 판정·잠정 기간 말·PROVISIONAL 처방 글(잠정 달을 모두 적음)이 그 길이를 쓴다. V1의 글은 바이트까지 그대로다.
+# 카드 v2: v1과 K05 핵심 한 줄(마지막 세 달)만 다르다. 하네스: 창 파일의 N을 엔진에 넘기고, run 지킴은 카드 K05의 잠정 길이와 자료의 길이를 댄다(5-3의 엔진 길이 지킴을 바꿈). ai-data: 판의 창이 규칙 값을 갖고 store는 창을 달로 댄다.
+# 시험: 세 달 예문 묶음(자바·파이썬 함께), 상대 5-3 종합 검토 A·B·C. 파이썬 main(prep·picker의 .py)·옛 단계 설정·카드 v0·v1·문항은 그대로다.
+C0FD1F42449C7F3B7B365BB39FDB01557FD44D796616DF6422E6A8F71C039A5C  experiment/cards/README.md
+3DC2AEF952C4158A38FE20BFA988A2959D008D59206D2E99E85F839F97BA26EB  experiment/cards/v2/K01.md
+B669AA7B8E787953C5D0C5C08C0C6DF5FA037A34700DCC8BBC9AEF852C29D485  experiment/cards/v2/K02.md
+A9C944A41F74406AA09CFD9CA1DD8D02708E6D2C34B93C7AF4DF9A817360AF2D  experiment/cards/v2/K03.md
+1CF8C12744C0DAA58F6C7250F4B70DBE93DC43EF5718CC160C626062592367D7  experiment/cards/v2/K04.md
+1ABC126BEF56728C41B4792476C0F1B753B1F093AC84BE43F163FB0BA57BD43F  experiment/cards/v2/K05.md
+A4CD4AE2ED2DADB42F774BD011057B66D335490297F476B6E30DF3F231929DFC  experiment/cards/v2/K06.md
+7B5DB3B562EA230A91DEA6DDABA18A4293779BCA59377A16DC90393C3288FF9D  experiment/cards/v2/K07.md
+4D2A2C61FD6F6CA7341677F8C9CB91786C78C00DA2B80FE8A4C1440169D29C5B  experiment/cards/v2/K08.md
+B1C942F07A9496F39BB4E05B00F9AC972FF7DB5451CFC1B773435B51AEB1EA88  experiment/cards/v2/K09.md
+A849093925D09852156321EB526517E2668786BB15945273C3E0C45D97E02906  experiment/cards/v2/K10.md
+A934F3B4EE7D551549BACBB5561FE592724A3C265048687B01B39E407DB2BBD1  experiment/harness/src/main/java/com/zipinfo/harness/DataVersion.java
+A9EEF3C91B94B896E31CB92E17C76B08705A82B7D33EF8D3D5BFB5076E0EDB4E  experiment/harness/src/main/java/com/zipinfo/harness/Main.java
+C70253778EB9CA1AE7D7DA2CFD9450B9D0046140C99467A4567B9080DF156DB2  experiment/harness/src/test/java/com/zipinfo/harness/CardsCheckTest.java
+A35BF35114496537309946E095583690B73C018A23D0E76929759C9B62B74FFB  experiment/harness/src/test/java/com/zipinfo/harness/DataVersionTest.java
+D66977483B7B26E8A9500FF9256374EC440A237ACF13B5BBF6B75418383B1846  experiment/harness/src/test/java/com/zipinfo/harness/MainTest.java
+742A479A4BB8B3D16E860219903312F6E6C233A1C118E44916048A9CC220F44F  experiment/harness/src/test/java/com/zipinfo/harness/V2DataCheckTest.java
+A564BDF1A68B2B0AEEBE20C0B6100333D319CDCE45F8F495162966286AD4B4A7  experiment/prep/README.md
+20406B44F58D0E58C2519A22C9AC7BE1C9040062A5AF66946B51A87D6AF828E7  experiment/prep/tests/data/rules_v2_prov3.json
+1D10BD2F4EC2152B9959C6DB2AE943C70DC9BAD18EC9EBAD38F30225D183FFA0  experiment/prep/tests/test_numerals.py
+EEF12E59D4CFE3F273403A226B4C12687AB95A4469C5E21EC101AC802E0035A3  experiment/prep/tests/test_window.py
+230D37D0191296B68A4DA2671D2F7D0E2DB123ECD3E036ADD53FB69EA4C6C623  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/DataFiles.java
+4AD82934FD4DE4EEA587F3F45F647CE7CA59F31A405BEBCF120413BC24A5BA1B  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/data/Window.java
+20D34C976791FC2DAEB8C4B114AEE2E7A73D775F82D7F5A7099AD580D4B55AE3  zipinfo-project/ai-core/src/main/java/com/zipinfo/ai/report/Checker.java
+2468EBCC7ED3989E59428EAE5ABE9741552041148743B9A671799A540A8A332B  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/data/WindowTest.java
+9129F41F7D1DC34E4F5B885065E245182726391EC26D02B95D9639B322B5D311  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/ProvisionalLineTest.java
+C03EAFEC5EDF996D3A1673FD06532F94692EFD06DEA268025C184861B0F348EB  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/ReportTest.java
+420571779C0417F6777CD4AA646FE53C658205C05FC5C10DFE983CCEFF4FABD1  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/report/RulesV2Test.java
+7293C4183BB4D956A2677634A687CB6CCFE0B2B75834DC990CDB2AAFF12A613C  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/tools/SourcesTest.java
+85381A9F3482A4F2BE6751F35A0EA970B32A01D37AD7DF9D354B119972082FD2  zipinfo-project/ai-core/src/test/java/com/zipinfo/ai/tools/ToolSpecsTest.java
+71B0117314678C767EBB35527962AD16C68ABD9C80DB5BF5A3FAE5E86296D7DB  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/Freeze.java
+C714F9DDA0E54D99F335F816F677A5BBE32C4B13B9945EEBCD6CC7033FC746EE  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/StoreCheck.java
+99B998FA3464B07190AD8555C5EF76F5ECCAB09E8E56C6EE3861713D69968E83  zipinfo-project/ai-data/src/main/java/com/zipinfo/data/version/VersionWindow.java
+90525E4E3ECF91D724622851DECE7FEE4AB944E7226E16DBFE7E9841A73A7D28  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/clean/HistoryDigestTest.java
+617FF8770B15BD35EFF7F4A6952C552E079C0C9F7CC4A6F7FBCF9AF74A95DF4F  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/FreezeLabTest.java
+C114F4397D87FF8FC0CA1A6917EC5862783E40F25918A43FCF2451982B018F1D  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/HistoryLabTest.java
+89104184DACEB26EC5C3DBEE4D306E905DE218AF3F95E6E18072856B4C0BCEA1  zipinfo-project/ai-data/src/test/java/com/zipinfo/data/version/WindowLabTest.java

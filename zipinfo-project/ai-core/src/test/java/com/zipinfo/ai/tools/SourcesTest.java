@@ -76,7 +76,7 @@ class SourcesTest {
         AddressSource addresses = q -> AddressBook.clean(q).equals("서울 가로 1") ? List.of(found) : null;
         Path v = dir.resolve("validity.csv");
         Files.writeString(v, String.join(",", ValidityTable.HEADER) + "\n", StandardCharsets.UTF_8);
-        Tools tools = new Tools(new DataSet(trades, ValidityTable.load(v), history, addresses, new Window("202401", "202406")));
+        Tools tools = new Tools(new DataSet(trades, ValidityTable.load(v), history, addresses, new Window("202401", "202406", 2)));
         RunState st = Fixture.run("L01", "0", 350_000_000L, 0, "84");
 
         ToolResult a = tools.call("trade_stats", stats("202401", "202404", ""), st);
