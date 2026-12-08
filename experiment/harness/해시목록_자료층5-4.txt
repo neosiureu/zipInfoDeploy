@@ -1,0 +1,7 @@
+# 실제 자료 층 5-4 커밋 해시목록 a판 (2026-12-08). SHA-256, 저장소 뿌리에서 본 경로. 이 파일 자신은 뺀다.
+# 다시 재기(remeasure1) 얼림: 하네스 설정(c11 × 연습 75 × 2, 자료 판 v2, 카드 v2), 채점 설정(비교만 다름), 얼림 글(판단 규칙·짝 표·미리 센 지문), prep README 한 줄.
+# 코드·카드·문항·옛 단계 설정은 그대로다.
+FB2381D7496DEE935E048BD61AA13E945E6E0179B1DF835CD6A44C6A57F03F02  experiment/harness/settings/remeasure1_v4.json
+5A4EEC2F160EB3260D538DB96280DF905DA5B9633C1762A18BE1B871B272378B  experiment/prep/README.md
+1A5B8803461FFACEAD4D99C6FD19EECB5D1D89EA0C76FE9AF982965C8EE92AE6  experiment/prep/score_v3_remeasure1.json
+E0FCC593FBBE2BB180F8C28C595E2D990220336FE59719FC7F0989011E99CE22  experiment/remeasure1_freeze_v1.md

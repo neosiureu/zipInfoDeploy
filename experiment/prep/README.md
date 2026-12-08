@@ -148,6 +148,7 @@ python -X utf8 -B -m prep recheck harness/settings/<설정>.json [--expect FORBI
 순서 11b-2(설계 b판 5.4)의 채점 v2는 11c(`pilot2`)부터다(채점 설정 `score_v2.json`, 그린 글 검사 `textcheck.py`).
 순서 11d의 채점 v3은 11d(`pilot3`)부터다(채점 설정 `score_v3.json`, 11d 단계는 비교만 다른 `score_v3_pilot3.json`, 글 검사 v2).
 순서 12: 본시험(`main`)은 비교와 정한 차례(`decision`)만 다른 `score_v3_main.json`으로 매긴다. 완전 정답 규칙은 v3 그대로다.
+실제 자료 층 5-4: 다시 재기(`remeasure1`, 자료 판 v2)는 비교만 다른 `score_v3_remeasure1.json`으로 매긴다(주 비교의 c02가 단계에 없어 비교는 내지 않는다). 판단 규칙은 `experiment/remeasure1_freeze_v1.md`다.
 
 - **기록의 검사기 판:** 하네스 설정의 version으로 고른다. v0(시운전 `pilot`)은 검사기 v0, v1(11c)은 검사기 v1, v2(11d)는 검사기 v2, 그 밖(순서 12부터, 본시험)은 검사기 v3다.
     - 검사기 v1 기록부터 자리표시자 이름이 한글 1~6자이고(v0은 1~3자), 제출 사건에 그린 글(`rendered`)과 5.3의 코드가 있다. 검사기 v2는 잠정 두 달 말을 받고 DIRECTION_PLACE를 낸다.
