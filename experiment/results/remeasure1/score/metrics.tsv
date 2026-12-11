@@ -1,0 +1,94 @@
+판	갈래	이름	분자	분모
+c11	15.9	첫 시도 CI 통과	123	150
+c11	15.9	거절 뒤 자력 완료 ④	27	27
+c11	15.9	거절 뒤 완전 정답 ④	27	27
+c11	15.9	같은 실수 재발	3	150
+c11	15.9	같은 실수 재발(코드, 시군구)	3	150
+c11	15.9	근거 없는 완료 보고(claim)	0	150
+c11	15.9	소요시간(ms)	3147811.875999999	150
+c11	15.9	부당 거절 ④	0	147
+c11	비용	캐시 있음($)	0.424756560	150
+c11	비용	캐시 없음($)	0.9541713	150
+c11	비용	완전 정답 한 건당 캐시 있음($)	0.424756560	147
+c11	판	모델	claude-haiku-5-5	-
+c11	판	캐시	system=true;conversation=true;ttl=5m	-
+c11	진단	trade_stats 표본 0	29	314
+c11	진단	표본 0 가운데 현재 코드 아님	6	29
+c11	진단	도구 오류 BAD_EVIDENCE	1	-
+c11	진단	도구 오류 BAD_INPUT	20	-
+c11	진단	도구 오류 REJECTED	31	-
+c11	진단	도구 오류 UNKNOWN_EVIDENCE	3	-
+c11	진단	재촉	0	150
+c11	진단	턴	690	150
+c11	진단	받은 거절 ④	31	-
+c11	진단	자기 거절 ④	31	-
+c11	진단	같은 실수 코드 BASIS_MISSING	0	150
+c11	진단	같은 실수 코드 BASIS_VALUE	2	150
+c11	진단	같은 실수 코드 CHECKER:BASIS	0	150
+c11	진단	같은 실수 코드 CHECKER:DIRECTION	0	150
+c11	진단	같은 실수 코드 CHECKER:EVIDENCE_MISSING	0	150
+c11	진단	같은 실수 코드 CHECKER:NOT_STATS	0	150
+c11	진단	같은 실수 코드 CHECKER:NO_VALUE	0	150
+c11	진단	같은 실수 코드 CHECKER:NUMERAL	0	150
+c11	진단	같은 실수 코드 CHECKER:PERIOD_WORD	0	150
+c11	진단	같은 실수 코드 CHECKER:PLACEHOLDER	0	150
+c11	진단	같은 실수 코드 CHECKER:PLACEHOLDER_FORM	0	150
+c11	진단	같은 실수 코드 CHECKER:PROVISIONAL	0	150
+c11	진단	같은 실수 코드 CHECKER:SAMPLE	0	150
+c11	진단	같은 실수 코드 CHECKER:SLOT_DUP	0	150
+c11	진단	같은 실수 코드 CHECKER:VALUE	0	150
+c11	진단	같은 실수 코드 CHECKER:ZERO_EVIDENCE	0	150
+c11	진단	같은 실수 코드 CHECKER:ZERO_INVALID	0	150
+c11	진단	같은 실수 코드 CLAIM_KIND	0	150
+c11	진단	같은 실수 코드 CONVERTED_MISSING	0	150
+c11	진단	같은 실수 코드 COUNT_MISSING	0	150
+c11	진단	같은 실수 코드 COUNT_VALUE	0	150
+c11	진단	같은 실수 코드 DIFF_MISSING	0	150
+c11	진단	같은 실수 코드 DIFF_VALUE	2	150
+c11	진단	같은 실수 코드 DIRECTION_MISSING	0	150
+c11	진단	같은 실수 코드 FAILED_NO_SUBMIT	0	150
+c11	진단	같은 실수 코드 FAILED_TURN_LIMIT	0	150
+c11	진단	같은 실수 코드 FORBIDDEN	0	150
+c11	진단	같은 실수 코드 JUDGE_NOT_ANSWERED	0	150
+c11	진단	같은 실수 코드 LITERAL_DIRECTION	0	150
+c11	진단	같은 실수 코드 NO_TRADE_MISSING	0	150
+c11	진단	같은 실수 코드 NO_TRADE_VALUE	0	150
+c11	진단	같은 실수 코드 PERIOD	2	150
+c11	진단	같은 실수 코드 PROVISIONAL	0	150
+c11	진단	같은 실수 코드 SAMPLE	2	150
+c11	진단	같은 실수 코드 SCOPE	1	150
+c11	진단	같은 실수 코드 SLOT_HIDDEN	0	150
+c11	진단	같은 실수 코드 SOURCE	0	150
+c11	진단	같은 실수 코드 T2_WIDENED	0	150
+c11	진단	단가표가 다른 기록	0	150
+c11	진단	글 PLACEHOLDER_FORM 제출	0	150
+c11	진단	글 PLACEHOLDER_FORM 가운데 잘린 이름	0	0
+c11	진단	글 기간 말 맞음	77	77
+c11	진단	글 기간 말 안 맞음	0	77
+c11	진단	글 PERIOD_WORD 제출	0	150
+c11	진단	글 그 밖의 수사	0	-
+c11	진단	글 NUMERAL 제출	0	150
+c11	진단	기록 대조(검사기 v3)가 다른 제출	0	150
+c11	진단	기록 대조가 다른 제출 NUMERAL	0	150
+c11	진단	기록 대조가 다른 제출 PERIOD_WORD	0	150
+c11	진단	기록 대조가 다른 제출 PLACEHOLDER_FORM	0	150
+c11	진단	기록 대조가 다른 제출 TEXT	0	150
+c11	진단	기록 대조가 다른 제출 DIRECTION_PLACE	0	150
+c11	진단	기록 대조가 다른 제출 FORBIDDEN	0	150
+c11	진단	기록 대조가 다른 제출 LITERAL_DIRECTION	0	150
+c11	진단	기록 대조가 다른 제출 SOURCE	0	150
+c11	진단	그린 글 BRACE 제출	0	150
+c11	진단	그린 글 UNIT_NO_VALUE 제출	0	150
+c11	진단	그린 글 GARBLED 제출	0	150
+c11	진단	그린 글 QMARK 제출	0	150
+c11	진단	그린 글 REGISTER 제출	0	150
+c11	진단	그린 글 FORMAT 제출	0	150
+c11	진단	DIFF_HIDDEN 제출	0	150
+c11	진단	글 방향 자리 뒤 이다	0	153
+c11	진단	글 방향 자리 뒤 입니다	0	153
+c11	진단	글 방향 자리 뒤 이고	0	153
+c11	진단	글 방향 자리 뒤 이며	0	153
+c11	진단	글 방향 자리 뒤 편	2	153
+c11	진단	글 방향 자리 뒤 고	0	153
+c11	진단	글 방향 자리 뒤 문장부호·끝	151	153
+c11	진단	글 방향 자리 뒤 표에 없음	0	153
