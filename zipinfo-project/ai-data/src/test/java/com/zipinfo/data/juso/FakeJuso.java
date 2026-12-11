@@ -53,6 +53,11 @@ public final class FakeJuso implements AutoCloseable {
         server.start();
     }
 
+    /** 답하는 법을 바꾼다(7-0 시험: make 도중의 도로명주소 오류 갈래). */
+    public void behavior(Behavior b) {
+        this.behavior = b;
+    }
+
     public String url() {
         return "http://127.0.0.1:" + server.getAddress().getPort() + "/addrlink/addrLinkApi.do";
     }

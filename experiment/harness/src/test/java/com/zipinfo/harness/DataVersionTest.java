@@ -184,6 +184,33 @@ class DataVersionTest {
         assertFalse(Files.exists(exp.resolve("harness")), "지킴은 아무것도 쓰지 않는다");
     }
 
+    /**
+     * #250(7-0 설계 d판 7절): K05 핵심에 "마지막 N 달"이 둘이면 길이를 읽지 못하고(0) run 지킴이 "읽지 못함"으로 멈춘다.
+     * 12/07에 짚은 변이(found == 1을 found >= 1로)가 이 시험으로 죽는다: 그러면 뒤의 "두"를 읽어 재생 창 두 달과 같아 지나간다.
+     */
+    @Test
+    void twoLengthPhrasesInK05AreUnreadableAndTheRunGuardStops() throws Exception {
+        Path dir = Files.createDirectories(tmp.resolve("cards_two"));
+        try (java.util.stream.Stream<Path> s = Files.list(Fixture.EXP.resolve("cards/v2"))) {
+            for (Path p : s.toList()) {
+                Files.copy(p, dir.resolve(p.getFileName()));
+            }
+        }
+        Path k05 = dir.resolve("K05.md");
+        String text = Files.readString(k05, StandardCharsets.UTF_8);
+        assertTrue(text.contains("자료의 마지막 세 달"));
+        Files.writeString(k05, text.replace("자료의 마지막 세 달", "자료의 마지막 세 달(마지막 두 달이 아니다)"), StandardCharsets.UTF_8);
+        Cards two = Cards.load(dir);
+        assertEquals(3, DataVersion.cardProvMonths(Cards.load(Fixture.EXP.resolve("cards/v2"))));
+        assertEquals(0, DataVersion.cardProvMonths(two), "말이 둘이면 0");
+        DataSet replay = Fixture.data(Files.createDirectories(tmp.resolve("replay")));
+        assertEquals(2, replay.window().provMonths());
+        Inputs in = new Inputs(replay, Map.of(), Map.of(), List.of(), List.of(), two, null, Memory.EMPTY,
+                Fixture.digests("CODE", "CARDS"));
+        assertEquals("멈춤: 카드(cards/v2) K05의 잠정 길이(읽지 못함)가 자료 판 v1의 잠정 길이(2달)와 다르다. 모델을 부르지 않았다",
+                DataVersion.cardsMismatch(in, Fixture.settings(n -> ((ObjectNode) n.get("files")).put("cards", "cards/v2"))));
+    }
+
     static Inputs inputs(DataSet data, String cards) throws IOException {
         return new Inputs(data, Map.of(), Map.of(), List.of(), List.of(), Cards.load(Fixture.EXP.resolve("cards/" + cards)), null, Memory.EMPTY,
                 Fixture.digests("CODE", "CARDS"));

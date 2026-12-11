@@ -227,6 +227,7 @@ class HistoryLabTest {
             assertEquals(0, lab.molit.total.get(), "국토부는 부르지 않았다");
             assertEquals(List.of(), lab.root.parts(), ".part를 만들지 않았다");
             assertTrue(Files.readString(lab.root.failed(id), StandardCharsets.UTF_8).contains("까닭\t법정동 이력이 얼린 표와 달라"));
+            assertTrue(Files.readString(lab.root.failed(id), StandardCharsets.UTF_8).endsWith("\n갈래\tHISTORY\n"));
             assertFalse(Files.exists(lab.root.history().resolve("checked.txt")));
             List<String> changes = Files.readAllLines(lab.root.history().resolve("last/changes.tsv"), StandardCharsets.UTF_8);
             assertEquals(3, changes.size());
@@ -375,6 +376,13 @@ class HistoryLabTest {
             s = run(1, "history-check", "--root", root.toString(), "--experiment", e.toString(), "--codego-base", cg.base());
             assertTrue(s.contains("\n얼린 이력 표와 다르다: 새 코드 0, 없어진 코드 0, 폐지로 바뀜 0, 현존으로 바뀜 0, 이름 바뀜 1, 그 밖 칸 바뀜 0. "), s);
             noCodes(s);
+            // #226(7-0 설계 d판 6절): 확인 기록을 옮기고, 사람 명령이라 알림 줄을 쓴다. make_last.txt는 make만 쓴다
+            assertTrue(s.contains("\n확인 기록을 history/moved/checked_"), s);
+            assertFalse(Files.exists(root.resolve("history/checked.txt")));
+            List<List<String>> alerts = com.zipinfo.data.Alerts.read(root);
+            assertEquals(1, alerts.size());
+            assertEquals(List.of("history-check", "HISTORY"), alerts.get(0).subList(1, 3));
+            assertFalse(Files.exists(root.resolve(MakeLast.NAME)));
         }
     }
 
@@ -399,6 +407,11 @@ class HistoryLabTest {
             assertEquals(2, cg.total.get());
             assertEquals(0, m.total.get());
             assertFalse(Files.exists(root.resolve("versions")), ".part를 만들지 않았다");
+            // Main의 make는 make_last.txt를 쓴다(7-0 설계 d판 3절)
+            List<String> last = Files.readAllLines(root.resolve(MakeLast.NAME), StandardCharsets.UTF_8);
+            assertEquals(MakeLast.HEADER, last.get(0));
+            assertTrue(last.get(1).endsWith("\t1\tHISTORY"), last.get(1));
+            assertFalse(Files.exists(com.zipinfo.data.Alerts.file(root)), "make의 다름은 알림 줄을 쓰지 않는다");
         }
     }
 

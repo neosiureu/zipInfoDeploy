@@ -12,4 +12,9 @@ public final class LiveAddressException extends RuntimeException {
     public LiveAddressException(String message) {
         super(message);
     }
+
+    /** 키 갈래인가(까닭이 키 갈래 JusoException일 때, 7-0 설계 d판 5.5절). 일꾼은 처음 났을 때 알린다. */
+    public boolean key() {
+        return getCause() instanceof JusoException j && j.key();
+    }
 }

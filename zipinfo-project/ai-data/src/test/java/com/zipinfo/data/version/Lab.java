@@ -135,6 +135,24 @@ final class Lab implements AutoCloseable {
         return new VersionMaker(settings()).make();
     }
 
+    /** Main의 make 길(7-0 설계 d판 3절): 끝을 make_last.txt에 적는다. */
+    int makeRecorded() throws Exception {
+        return new VersionMaker(settings()).makeRecorded();
+    }
+
+    /** make_last.txt의 둘째 줄(칸 여섯). 파일이 없으면 null. */
+    String[] makeLast() throws IOException {
+        Path f = MakeLast.file(root);
+        if (!Files.exists(f)) {
+            return null;
+        }
+        List<String> lines = Files.readAllLines(f, StandardCharsets.UTF_8);
+        if (lines.size() != 2 || !lines.get(0).equals(MakeLast.HEADER)) {
+            throw new AssertionError("make_last.txt 꼴: " + lines);
+        }
+        return lines.get(1).split("\t", -1);
+    }
+
     int importZip(Path zip) throws Exception {
         return new VersionMaker(settings()).importZip(zip);
     }

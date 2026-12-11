@@ -38,6 +38,12 @@ public final class LiveJibun implements JibunLookup {
         return new LiveJibun(file, client, pager, FrozenJibun.load(file));
     }
 
+    /** make의 길(7-0 설계 d판 5절): 잠금 안에서 깨진 꼬리(마지막 검색어 묶음)를 고친 뒤 연다. */
+    public static LiveJibun open(Path file, Supplier<JusoClient> client, JusoPager pager, TailRepair repair) throws IOException {
+        repair.fix(file, FrozenJibun.HEADER);
+        return open(file, client, pager);
+    }
+
     /** 이번에 새로 부른 검색어 수. */
     public int added() {
         return added;

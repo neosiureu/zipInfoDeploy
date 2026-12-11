@@ -96,7 +96,8 @@ public final class Main {
                     }
                     break;
                 case "make":
-                    return maker(options(rest, "root", "codes", "experiment"), out, env).make();
+                    // make만 끝을 make_last.txt에 적는다(7-0 설계 d판 3절). 화면과 끝 코드는 같다.
+                    return maker(options(rest, "root", "codes", "experiment"), out, env).makeRecorded();
                 case "import": {
                     Map<String, String> o = options(rest, "root", "codes", "experiment", "snap");
                     return maker(o, out, env).importZip(Path.of(o.get("snap")));

@@ -14,6 +14,7 @@ import com.zipinfo.data.juso.JusoClient;
 import com.zipinfo.data.juso.JusoException;
 import com.zipinfo.data.juso.JusoPager;
 import com.zipinfo.data.juso.LiveJibun;
+import com.zipinfo.data.juso.TailRepair;
 import com.zipinfo.data.replay.Build;
 import com.zipinfo.data.replay.Inputs;
 import com.zipinfo.data.replay.ReplayBuild;
@@ -51,6 +52,7 @@ import java.util.function.Supplier;
  * <li>보관 정리</li>
  * </ol>
  * 끝 셋: 완료(0), 멈춤(1, failed/&lt;판 ID&gt;.txt, 이어 받지 않음), 이어받기(3, .part를 다음 make가 이어 받음).
+ * 갈래(7-0 설계 d판 2·3절): 멈춤 기록에 갈래 줄을 더하고, make는 끝날 때마다 make_last.txt에 갈래를 적는다({@link #makeRecorded}).
  */
 public final class VersionMaker {
     /** .part 안에 남기는 이어받기 까닭(이름·주소 없이). */
@@ -101,6 +103,9 @@ public final class VersionMaker {
     private final Settings s;
     private final Root root;
     private final PrintStream out;
+    /** 이번 make의 판 ID와 갈래(make_last.txt). 판 ID를 정하기 전이면 null이다. */
+    private String lastId;
+    private String lastKind;
 
     public VersionMaker(Settings s) {
         this.s = s;
@@ -110,7 +115,46 @@ public final class VersionMaker {
 
     // ------------------------------------------------------------------ make
 
+    /**
+     * make를 돌리고 끝을 make_last.txt에 적는다(7-0 설계 d판 3절). 화면과 끝 코드, 던지는 예외는 {@link #make}와 같다.
+     * 예외의 갈래: 갈래를 실은 멈춤은 그 갈래(DISK·LOCK), 그 밖의 멈춤은 STOP, IOException과 UncheckedIOException(지번 덧붙이기)은
+     * FILE, 끊김은 INTERRUPTED, 그 밖의 RuntimeException은 UNEXPECTED다. 이 줄을 쓰지 못해도 make의 끝은 바꾸지 않는다(화면에 한 줄 낸다).
+     */
+    public int makeRecorded() throws IOException, InterruptedException {
+        Instant start = s.clock.instant();
+        try {
+            int code = make();
+            record(start, code, lastKind == null ? (code == 0 ? "DONE" : code == 3 ? "RESUME" : "STOP") : lastKind);
+            return code;
+        } catch (Stop e) {
+            record(start, 1, e.kind() == null ? "STOP" : e.kind());
+            throw e;
+        } catch (IOException e) {
+            record(start, 1, "FILE");
+            throw e;
+        } catch (InterruptedException e) {
+            record(start, 1, "INTERRUPTED");
+            throw e;
+        } catch (UncheckedIOException e) {
+            record(start, 1, "FILE");
+            throw e;
+        } catch (RuntimeException e) {
+            record(start, 1, "UNEXPECTED");
+            throw e;
+        }
+    }
+
+    private void record(Instant start, int code, String kind) {
+        try {
+            MakeLast.write(root, s.clock, start, lastId, code, kind);
+        } catch (IOException | RuntimeException e) {
+            out.println("make_last.txt를 쓰지 못했다(" + e.getClass().getSimpleName() + ")");
+        }
+    }
+
     public int make() throws IOException, InterruptedException {
+        lastId = null;
+        lastKind = null;
         try (RootLock lock = RootLock.take(root.dir)) {
             Molit molit = s.molit.get();
             List<String> codes = Inputs.codes(s.codes);
@@ -121,6 +165,7 @@ public final class VersionMaker {
             Window w;
             if (!resumed) {
                 id = freshId();
+                lastId = id;
                 w = VersionWindow.forId(id);
                 out.println("새 판 " + id + " (창 " + VersionWindow.text(w) + ")");
                 // 차례(5단계 d판 3절): 판 ID → 창 → (필요하면) 이력 확인 → window.txt → fetch. resumable()은 fetch가 있는
@@ -134,6 +179,7 @@ public final class VersionMaker {
                 VersionWindow.write(part, w);
                 Files.createDirectories(part.resolve("fetch"));
             } else {
+                lastId = id;
                 w = VersionWindow.read(root.part(id));
                 Files.deleteIfExists(root.part(id).resolve(STATE));
                 out.println("이어 받는 판 " + id + " (창 " + VersionWindow.text(w) + ")");
@@ -158,9 +204,10 @@ public final class VersionMaker {
         out.println("창 끝날 " + HistoryCheck.endDay(w) + "이 확인한 날(" + c.what() + ")보다 뒤라 받기 전에 법정동 이력을 확인한다");
         return switch (hc.run(s.codego.get())) {
             case SAME -> -1;
-            case DIFFERENT -> fail(id, "법정동 이력이 얼린 표와 달라 받지 않았다(새 이력은 사람이 보고 정한다)");
+            case DIFFERENT -> fail(id, "HISTORY", "법정동 이력이 얼린 표와 달라 받지 않았다(새 이력은 사람이 보고 정한다)");
             case CANNOT -> {
                 out.println("멈춤(이어받기): 법정동 이력을 확인하지 못해 받지 않았다. 지금 판은 그대로다. 다음 make가 다시 확인한다");
+                lastKind = "RESUME";
                 yield 3;
             }
         };
@@ -188,7 +235,7 @@ public final class VersionMaker {
             try {
                 chk = RawCheck.check(raw, apis, codes, months);
             } catch (Stop e) {
-                return fail(id, "확인 멈춤: " + e.getMessage());
+                return fail(id, "CHECK", "확인 멈춤: " + e.getMessage());
             }
             out.println("확인: " + chk.summaryLine());
             if (chk.problems().isEmpty()) {
@@ -196,10 +243,10 @@ public final class VersionMaker {
             }
             List<Fetcher.Key> again = refetchable(chk);
             if (again == null) {
-                return fail(id, "확인 문제: " + kinds(chk));
+                return fail(id, "CHECK", "확인 문제: " + kinds(chk));
             }
             if (round >= s.refetchRounds) {
-                return fail(id, "다시 받기 " + s.refetchRounds + "번 뒤에도 확인 문제: " + kinds(chk));
+                return fail(id, "CHECK", "다시 받기 " + s.refetchRounds + "번 뒤에도 확인 문제: " + kinds(chk));
             }
             for (Fetcher.Key k : again) {
                 f.forget(k);
@@ -259,18 +306,41 @@ public final class VersionMaker {
             case COMPLETE -> throw new IllegalStateException();
         };
         if (why == null) {
-            return fail(id, "키 문제(서비스키 등록이나 활용신청을 probe로 본다)");
+            return fail(id, "KEY", "키 문제(서비스키 등록이나 활용신청을 probe로 본다)");
         }
         Files.writeString(root.part(id).resolve(STATE), why + " (" + now() + ")\n", StandardCharsets.UTF_8);
         out.println("멈춤(이어받기): " + why + ". 지금 판은 그대로다. 다음 make가 " + id + "를 이어 받는다");
+        lastKind = "RESUME";
         return 3;
     }
 
-    private int fail(String id, String reason) throws IOException {
+    /**
+     * 멈춤 기록(7-0 설계 d판 2절): 판·시각·까닭 세 줄은 그대로 두고 갈래 줄을 더한다.
+     * MULTI_SOURCE는 칸 수 줄을 더하고, 칸 목록을 failed/&lt;판 ID&gt;_cells.tsv에 쓴다(지역 코드가 든다: 화면에 내지 않는다).
+     */
+    private int fail(String id, String kind, String reason) throws IOException {
+        return fail(id, kind, reason, null);
+    }
+
+    private int fail(String id, String kind, String reason, Stop multi) throws IOException {
         Path f = root.failed(id);
         Files.createDirectories(f.getParent());
-        Files.writeString(f, "판\t" + id + "\n시각\t" + now() + "\n까닭\t" + reason + "\n", StandardCharsets.UTF_8);
-        out.println("멈춤: " + reason + ". 지금 판은 그대로다(failed/" + id + ".txt)");
+        String extra = "";
+        String shown = reason;
+        if (multi != null) {
+            int n = multi.cellCount();
+            extra = "칸\t" + n + "\n";
+            shown = reason + "(" + Stop.MULTI_SOURCE + ", 칸 " + n + "개)";
+            StringBuilder b = new StringBuilder("영역\tAPI\t달\t후보\t건수\n");
+            for (List<String> r : multi.cells()) {
+                b.append(String.join("\t", r)).append('\n');
+            }
+            Files.writeString(f.resolveSibling(id + "_cells.tsv"), b.toString(), StandardCharsets.UTF_8);
+        }
+        Files.writeString(f, "판\t" + id + "\n시각\t" + now() + "\n까닭\t" + reason + "\n갈래\t" + kind + "\n" + extra,
+                StandardCharsets.UTF_8);
+        out.println("멈춤: " + shown + ". 지금 판은 그대로다(failed/" + id + ".txt)");
+        lastKind = kind;
         return 1;
     }
 
@@ -307,11 +377,11 @@ public final class VersionMaker {
             chk = RawCheck.check(raw, List.copyOf(Molit.PATHS.keySet()), Inputs.codes(s.codes),
                     Inputs.months(DataFiles.WINDOW_V1));
         } catch (Stop e) {
-            return fail(id, "확인 멈춤: " + e.getMessage());
+            return fail(id, "CHECK", "확인 멈춤: " + e.getMessage());
         }
         out.println("확인: " + chk.summaryLine());
         if (!chk.problems().isEmpty()) {
-            return fail(id, "확인 문제: " + kinds(chk));
+            return fail(id, "CHECK", "확인 문제: " + kinds(chk));
         }
         return finish(id, "import", raw, chk, DataFiles.WINDOW_V1);
     }
@@ -339,10 +409,14 @@ public final class VersionMaker {
         LiveJibun[] jibun = new LiveJibun[1];
         ReplayBuild.Counts c;
         try {
+            TailRepair repair = new TailRepair(root.dir.resolve("failed").resolve("juso"), root.dir, s.clock, command, out);
             c = Build.run(raw, w, s.codes, s.listings, s.history,
-                    () -> jibun[0] = LiveJibun.open(root.jibun(), client, pager), root.jibun(), outDir);
-        } catch (Stop | JusoException e) {
-            return fail(id, "다듬기 멈춤: " + e.getMessage());
+                    () -> jibun[0] = LiveJibun.open(root.jibun(), client, pager, repair), root.jibun(), outDir);
+        } catch (Stop e) {
+            boolean multi = Stop.MULTI_SOURCE.equals(e.kind());
+            return fail(id, multi ? Stop.MULTI_SOURCE : "CLEAN", "다듬기 멈춤: " + e.getMessage(), multi ? e : null);
+        } catch (JusoException e) {
+            return fail(id, e.key() ? "KEY" : "CLEAN", "다듬기 멈춤: " + e.getMessage());
         }
         if (jibun[0] != null && jibun[0].added() > 0) {
             out.println("지번 검색: 새로 부른 검색어 " + jibun[0].added() + "개, 시도 " + jibun[0].calls() + "번");
@@ -373,15 +447,17 @@ public final class VersionMaker {
         String hold = root.read(root.hold());
         if (hold != null) {
             out.println("hold(" + hold + ")가 있어 지금 판을 바꾸지 않았다. release 뒤 다음 make부터 바꾼다");
+            lastKind = "HELD";
             return 0;
         }
         try {
             Versions.switchTo(root, id);
         } catch (IOException e) {
-            return fail(id, "새 판을 다시 대 보니 다르다(" + e.getMessage() + "). 지금 판을 바꾸지 않았다");
+            return fail(id, "SWITCH", "새 판을 다시 대 보니 다르다(" + e.getMessage() + "). 지금 판을 바꾸지 않았다");
         }
         String prev = root.read(root.previous());
         out.println("지금 판: " + id + (prev == null ? "" : " (바로 앞 판 " + prev + ")"));
+        lastKind = "DONE";
         return 0;
     }
 
@@ -454,8 +530,8 @@ public final class VersionMaker {
     private void guardDisk() throws IOException {
         long free = Files.getFileStore(root.dir).getUsableSpace();
         if (free < s.minFreeBytes) {
-            throw new Stop(String.format("디스크 남은 공간이 %.1fGB로 %.1fGB보다 적다. 받지 않고 멈춘다", free / 1073741824.0,
-                    s.minFreeBytes / 1073741824.0));
+            throw Stop.of("DISK", String.format("디스크 남은 공간이 %.1fGB로 %.1fGB보다 적다. 받지 않고 멈춘다",
+                    free / 1073741824.0, s.minFreeBytes / 1073741824.0));
         }
     }
 

@@ -34,6 +34,11 @@ public final class JusoClient {
     /** 결과를 바꿀 수 있는 요청 값은 기본값에 맡기지 않고 적는다(파이썬 FIXED, 같은 차례). */
     static final Map<String, String> FIXED;
     static final List<Integer> RETRY_WAITS = List.of(2, 5);
+    /**
+     * 키 갈래의 오류 코드(7-0 설계 d판 5.5절): E0001 승인되지 않은 KEY, E0002 승인되지 않은 사이트, E0003 정상적인 경로로 접속하시기 바랍니다,
+     * E0014 개발승인키 기간 만료. 기다려도 풀리지 않는 승인·경로 문제다. 검색어 꼴 오류(E0005~E0013, E0015)와 시스템 오류(-999)는 부르기 갈래다.
+     */
+    static final java.util.Set<String> KEY_CODES = java.util.Set.of("E0001", "E0002", "E0003", "E0014");
     private static final ObjectMapper JSON = new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     static {
@@ -110,7 +115,7 @@ public final class JusoClient {
     /** attempt는 HTTP 시도마다(다시 부르기 포함) 한 번씩 불린다(하루 호출 기록). */
     public JusoClient(Transport http, String url, String key, List<Integer> waits, Molit.Sleeper sleeper, Runnable attempt) {
         if (key == null || key.isBlank()) {
-            throw new JusoException("부르기 모드에는 환경 변수 " + KEY_ENV + "가 있어야 한다");
+            throw new JusoException("부르기 모드에는 환경 변수 " + KEY_ENV + "가 있어야 한다", true);
         }
         this.http = http;
         this.url = url;
@@ -202,7 +207,7 @@ public final class JusoClient {
         }
         String code = pyStr(common.get("errorCode"));
         if (!code.equals("0")) {
-            throw new JusoException("도로명주소 오류 " + code + ": " + mask(pyStr(common.get("errorMessage"))));
+            throw new JusoException("도로명주소 오류 " + code + ": " + mask(pyStr(common.get("errorMessage"))), KEY_CODES.contains(code));
         }
         BigInteger total = PyText.readDigits(pyStr(common.get("totalCount")));
         if (total == null) {

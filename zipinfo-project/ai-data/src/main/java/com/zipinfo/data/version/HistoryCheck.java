@@ -49,6 +49,8 @@ public final class HistoryCheck {
     public static final LocalDate FROZEN_DAY = LocalDate.of(2026, 11, 10);
     public static final String CHECKED = "checked.txt";
     public static final String LAST = "last";
+    /** 다름이 나왔을 때 checked.txt를 옮겨 두는 폴더(#226, 7-0 설계 d판 6절). last/는 확인할 때마다 비우므로 쓰지 않는다. */
+    public static final String MOVED = "moved";
     private static final DateTimeFormatter YM = DateTimeFormatter.ofPattern("yyyyMM");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
     /** 다를 때 세는 갈래(차례대로 먼저 맞는 하나로 센다). */
@@ -94,7 +96,12 @@ public final class HistoryCheck {
             s.out.println("지금 확인한 날: " + hc.checked().what());
             return switch (hc.run(s.codego.get())) {
                 case SAME -> 0;
-                case DIFFERENT -> 1;
+                case DIFFERENT -> {
+                    // 알림 줄은 사람 명령에서만 쓴다(make의 다름은 make_last.txt의 HISTORY로 알린다, 7-0 설계 d판 6절).
+                    com.zipinfo.data.Alerts.append(s.root.dir, s.clock, "history-check", "HISTORY",
+                            "법정동 이력이 얼린 표와 다르다. 확인 기록을 옮겼고 다음 make가 다시 확인한다");
+                    yield 1;
+                }
                 case CANNOT -> 3;
             };
         }
@@ -223,7 +230,29 @@ public final class HistoryCheck {
         }
         writeChanges(last.resolve("changes.tsv"), lines);
         out.println("얼린 이력 표와 다르다: " + counts + ". 값은 history/" + LAST + "/changes.tsv에 있다(보내지 않는다)");
+        moveChecked();
         return Result.DIFFERENT;
+    }
+
+    /**
+     * #226(7-0 설계 d판 6절): 다름이 나오면 checked.txt를 moved/로 옮긴다. 그러면 확인한 날이 얼린 날로 돌아가 다음 make가 다시
+     * 확인한다. make의 historyGate와 사람 명령이 같은 run()을 쓰므로 둘 다 옮긴다. 파일이 없으면 할 일이 없다.
+     */
+    private void moveChecked() throws IOException {
+        Path f = dir.resolve(CHECKED);
+        if (!Files.exists(f)) {
+            return;
+        }
+        Path moved = dir.resolve(MOVED);
+        Files.createDirectories(moved);
+        String stamp = ZonedDateTime.now(clock.withZone(CallLog.KST)).format(DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss"));
+        Path dst = moved.resolve("checked_" + stamp + ".txt");
+        for (int i = 2; Files.exists(dst); i++) {
+            dst = moved.resolve("checked_" + stamp + "-" + i + ".txt");
+        }
+        Path d = dst;
+        FileOps.retry(() -> Files.move(f, d, StandardCopyOption.ATOMIC_MOVE));
+        out.println("확인 기록을 history/" + MOVED + "/" + d.getFileName() + "로 옮겼다. 다음 make가 다시 확인한다");
     }
 
     private Result cannot(String why) {

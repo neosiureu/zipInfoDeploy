@@ -37,7 +37,7 @@ public final class RootLock implements AutoCloseable {
         }
         if (l == null) {
             ch.close();
-            throw new Stop("다른 명령이 자료 뿌리를 쓰고 있다(make.lock이 잡혀 있다). 그 명령이 끝난 뒤 다시 친다");
+            throw Stop.of("LOCK", "다른 명령이 자료 뿌리를 쓰고 있다(make.lock이 잡혀 있다). 그 명령이 끝난 뒤 다시 친다");
         }
         return new RootLock(ch, l);
     }

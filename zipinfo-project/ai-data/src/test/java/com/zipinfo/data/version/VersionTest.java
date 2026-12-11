@@ -279,6 +279,7 @@ class VersionTest {
             assertTrue(s.contains("멈춤: 다시 받기 2번 뒤에도 확인 문제: 쪽마다 totalCount가 다름 1. 지금 판은 그대로다(failed/" + id
                     + ".txt)"), s);
             assertTrue(text(lab.root.failed(id)).contains("까닭\t다시 받기 2번 뒤에도"));
+            assertTrue(text(lab.root.failed(id)).endsWith("\n갈래\tCHECK\n"), "멈춤 기록의 갈래 줄(7-0 설계 d판 2절)");
             assertNull(lab.current());
             // 멈춘 .part는 이어 받지 않는다: 다음 make는 새 ID로 처음부터
             lab.molit.behavior(normal);
@@ -313,6 +314,7 @@ class VersionTest {
             String id = lab.root.parts().get(lab.root.parts().size() - 1);
             assertTrue(lab.screen().contains("멈춤: 키 문제"));
             assertTrue(Files.exists(lab.root.failed(id)));
+            assertTrue(text(lab.root.failed(id)).endsWith("\n갈래\tKEY\n"));
             assertNull(lab.current());
         }
     }
@@ -360,6 +362,7 @@ class VersionTest {
             lab.jusoKey = "";
             assertEquals(1, lab.make());
             assertTrue(lab.screen().contains("멈춤: 다듬기 멈춤: 부르기 모드에는 환경 변수 JUSO_KEY가 있어야 한다"));
+            assertTrue(text(lab.root.failed(lab.root.parts().get(0))).endsWith("\n갈래\tKEY\n"), "키 없음은 KEY 갈래(5.5절)");
             lab.jusoKey = com.zipinfo.data.juso.FakeJuso.KEY;
             lab.nextDay();
             long before = Files.readAllLines(lab.root.jibun()).size();
