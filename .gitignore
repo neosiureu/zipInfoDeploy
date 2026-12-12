@@ -114,3 +114,6 @@ stock_list.csv
 juso_lookup.csv
 snapshot/
 snapshot_T/
+
+# 백엔드 실행 로그: 개인정보가 든다(2026-12-11에 저장소에서 뺐다)
+current_log*.txt
