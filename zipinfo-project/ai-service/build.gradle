@@ -1,0 +1,41 @@
+plugins {
+    id 'application'
+}
+
+group = 'com.zipinfo'
+version = '0.1.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    implementation 'com.zipinfo:ai-data:0.1.0'   // ../ai-data(included build). ai-core는 ai-data가 api로 싣는다.
+    testImplementation 'com.zipinfo:harness:0.1.0'   // ../../experiment/harness. 시험에서만 쓴다(운영 jar에 들지 않는다).
+    testImplementation platform('org.junit:junit-bom:5.14.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// 판은 어디서나 같게(gradle.lockfile), 바이트도 같게(gradle/verification-metadata.xml, ai-core 사본).
+// 의존성을 더하지 않는다: HTTP는 JDK HttpServer, JSON은 ai-core가 싣는 Jackson이다.
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+application {
+    mainClass = 'com.zipinfo.service.Main'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // PC 시험(ServiceReplayTest)은 v2 판 자료를 통째로 읽는다. 하네스 시험과 같은 크기다.
+    maxHeapSize = '2g'
+    // PC 시험은 Gradle이 보지 않는 파일(5-4 기록, prep/out)을 읽는다. 늘 돌려 화면 줄이 매번 나오게 한다.
+    outputs.upToDateWhen { false }
+    testLogging {
+        showStandardStreams = true
+    }
+}

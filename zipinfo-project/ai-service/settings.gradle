@@ -1,0 +1,19 @@
+// AI 일꾼(7번 설계 c판, 7-1 설계 g판): 사이트 백엔드가 127.0.0.1로 부르는 작은 자바 프로그램이다.
+// ai-data(그 안의 ai-core)를 이 저장소에서 includeBuild로 쓴다. 하네스는 시험에서만 붙인다(되살리기·지문·단가를 하네스 것과 댄다).
+// 저장소: 기본은 Maven Central이다. Maven Central에 닿지 못하는 작업 자리는
+// -PaiDepsRepo=<순서 1 묶음의 m2 폴더>를 주고 --offline으로 짓는다.
+dependencyResolutionManagement {
+    repositories {
+        def offline = providers.gradleProperty('aiDepsRepo')
+        if (offline.present) {
+            maven { url = new File(offline.get()).toURI() }
+        } else {
+            mavenCentral()
+        }
+    }
+}
+
+rootProject.name = 'ai-service'
+
+includeBuild('../ai-data')
+includeBuild('../../experiment/harness')
