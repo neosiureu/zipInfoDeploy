@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- AI 비교에 쓰는 매물 한 줄(7-1d 설계 b판 3절). 아홉 칸을 일꾼이 받는 글 꼴로 읽는다. 다른 표는 잇지 않는다. -->
+<mapper namespace="com.zipinfo.project.ai.model.mapper.AiMapper">
+
+	<select id="selectStockForAi" parameterType="int" resultType="com.zipinfo.project.ai.model.dto.AiStockRow">
+		SELECT STOCK_NAME,
+		       STOCK_ADDRESS,
+		       TO_CHAR(STOCK_FORM, 'TM9') AS STOCK_FORM,
+		       TO_CHAR(STOCK_TYPE, 'TM9') AS STOCK_TYPE,
+		       TO_CHAR(STOCK_SELL_PRICE, 'TM9') AS STOCK_SELL_PRICE,
+		       TO_CHAR(STOCK_FEE_MONTH, 'TM9') AS STOCK_FEE_MONTH,
+		       TO_CHAR(EXCLUSIVE_AREA, 'TM9') AS EXCLUSIVE_AREA,
+		       TO_CHAR(CURRENT_FLOOR, 'TM9') AS CURRENT_FLOOR,
+		       TO_CHAR(USE_APPROVAL_DATE, 'YYYY-MM-DD') AS USE_APPROVAL_DATE,
+		       SELL_YN
+		FROM STOCK_INFO
+		WHERE STOCK_NO = #{stockNo}
+	</select>
+
+</mapper>
