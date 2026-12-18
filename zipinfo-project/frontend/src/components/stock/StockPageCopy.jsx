@@ -7,6 +7,7 @@ import warning from "../../assets/circle_warning.svg"; // 미검색 결과 아�
 import { useStockContext } from "./StockContext";
 import InfraMark from "./infraMark";
 import StockImgModal from "./StockImgModal";
+import AiPriceCompare from "./AiPriceCompare";
 import { Bookmark } from "lucide-react";
 import { MemberContext } from "../member/MemberContext";
 import {
@@ -1262,6 +1263,16 @@ const StockPageCopy = () => {
         {isAsideVisible && (
           <>
             <aside className="stock-detail-panel detail-panel">
+              {clickedStockItem && (
+                <AiPriceCompare
+                  key={clickedStockItem.stockNo}
+                  stockNo={clickedStockItem.stockNo}
+                  stockType={clickedStockItem.stockType}
+                  sellYn={clickedStockItem.sellYn}
+                  loggedIn={member != null}
+                  onLogin={() => navigate("/login")}
+                />
+              )}
               <StockItemDetail item={clickedStockItem} />
             </aside>
             <button className="stock-close-button" onClick={closeStockDetail}>

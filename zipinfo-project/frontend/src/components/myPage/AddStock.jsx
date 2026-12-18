@@ -227,6 +227,11 @@ export default function AddStock() {
           data.userSelectedType === "R" ? data.roadAddress : data.jibunAddress;
         setPostcode(data.zonecode);
         setAddress(addr);
+        // 주소를 다시 골라도 저장되게 한다(전에는 상세주소 칸을 고칠 때만 stockAddress가 바뀌었다)
+        setFormData((prev) => ({
+          ...prev,
+          stockAddress: [data.zonecode, addr, detailAddress].join("^^^"),
+        }));
         document.getElementsByName("detailAddress")[0].focus();
 
         // [기존 코드 주석 처리] - 불안하시면 그대로 두셔도 됩니다.

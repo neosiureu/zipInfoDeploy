@@ -1,0 +1,178 @@
+/* 매물 상세의 AI 시세 비교(8번 설계 b판). 매물 상세 패널(StockPage.css)의 색과 여백을 따른다. */
+.ai-compare {
+  padding: 20px 24px;
+  border-bottom: 1px solid #dbdbdb;
+  background: #f7f8ff;
+}
+
+.ai-compare-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ai-compare-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111;
+}
+
+.ai-compare-sub {
+  font-size: 12px;
+  color: #767676;
+}
+
+.ai-compare-note {
+  margin: 0;
+  font-size: 13px;
+  color: #767676;
+}
+
+.ai-compare-login {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-compare-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ai-compare-btn {
+  border: 1px solid #495cf8;
+  border-radius: 6px;
+  background: #fff;
+  color: #495cf8;
+  font-size: 13px;
+  padding: 8px 6px;
+  cursor: pointer;
+}
+
+.ai-compare-btn.active {
+  background: #495cf8;
+  color: #fff;
+}
+
+.ai-compare-btn:disabled,
+.ai-compare-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ai-compare-months {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #767676;
+}
+
+.ai-compare-months-label {
+  margin-right: 4px;
+}
+
+.ai-compare-chip {
+  border: 1px solid #dbdbdb;
+  border-radius: 12px;
+  background: #fff;
+  color: #333;
+  font-size: 12px;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+
+.ai-compare-chip.on {
+  border-color: #495cf8;
+  color: #495cf8;
+  font-weight: 700;
+}
+
+.ai-compare-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #333;
+}
+
+.ai-compare-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #c7cdfc;
+  border-top-color: #495cf8;
+  border-radius: 50%;
+  animation: ai-compare-spin 0.8s linear infinite;
+}
+
+@keyframes ai-compare-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ai-compare-answer {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.ai-compare-q {
+  font-size: 12px;
+  font-weight: 700;
+  color: #495cf8;
+  margin-bottom: 8px;
+}
+
+.ai-compare-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #111;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.ai-compare-basis {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #495cf8;
+}
+
+.ai-compare-caution {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #767676;
+}
+
+.ai-compare-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #dbdbdb;
+  font-size: 13px;
+  color: #333;
+}
+
+.ai-compare-link {
+  border: none;
+  background: transparent;
+  color: #495cf8;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
