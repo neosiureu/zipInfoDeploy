@@ -1,0 +1,19 @@
+# zipinfo 7-2 단위(저장소 zipinfo-project/deploy/units). 설계: 7-2 서버 설계 f판 6절, 7-2 묶음 설계 b판.
+# 2GB 서버는 dropins/small/zipinfo-make.service.d/size.conf가 힙(AI_DATA_OPTS)을 바꾼다.
+[Unit]
+Description=zipinfo daily data version (ai-data make)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ec2-user
+EnvironmentFile=/etc/zipinfo/data.env
+Environment=LANG=C.UTF-8
+Environment="AI_DATA_OPTS=-Xmx512m -XX:+ExitOnOutOfMemoryError -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8"
+ExecStart=/opt/zipinfo/ai-data/bin/ai-data make --root /home/ec2-user/zipinfo-data --codes /opt/zipinfo/codes/codes_snapshot.txt --experiment /opt/zipinfo/experiment
+SuccessExitStatus=3
+TimeoutStartSec=4h
+ExecStopPost=-/opt/zipinfo/bin/zipinfo-check make
+OOMScoreAdjust=500
+Nice=10

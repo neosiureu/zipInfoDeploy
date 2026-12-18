@@ -1,0 +1,12 @@
+# zipinfo 7-2 단위(저장소 zipinfo-project/deploy/units). 설계: 7-2 서버 설계 f판 6절, 7-2 묶음 설계 b판.
+# 크기 덧붙임 없음. 키 파일을 받지 않는다(토큰과 웹훅은 스크립트가 /etc/zipinfo에서 읽는다).
+[Unit]
+Description=zipinfo daily check (zipinfo-check daily)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ec2-user
+Environment=LANG=C.UTF-8
+ExecStart=/opt/zipinfo/bin/zipinfo-check daily

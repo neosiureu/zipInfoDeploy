@@ -1,0 +1,14 @@
+# zipinfo 7-2 단위(저장소 zipinfo-project/deploy/units). 설계: 7-2 서버 설계 f판 6절, 7-2 묶음 설계 b판.
+# 크기 덧붙임 없음. [Install]이 없어 enable되지 않는다. 손으로만 친다(sudo systemctl start zipinfo-probe).
+[Unit]
+Description=zipinfo key probe (ai-data probe, by hand)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ec2-user
+EnvironmentFile=/etc/zipinfo/data.env
+Environment=LANG=C.UTF-8
+Environment="AI_DATA_OPTS=-Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8"
+ExecStart=/opt/zipinfo/ai-data/bin/ai-data probe --root /home/ec2-user/zipinfo-data --codes /opt/zipinfo/codes/codes_snapshot.txt --experiment /opt/zipinfo/experiment

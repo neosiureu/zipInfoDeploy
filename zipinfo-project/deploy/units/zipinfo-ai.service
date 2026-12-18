@@ -1,0 +1,30 @@
+# zipinfo 7-2 단위(저장소 zipinfo-project/deploy/units). 설계: 7-2 서버 설계 f판 6절, 7-2 묶음 설계 b판.
+# 2GB 서버는 dropins/small/zipinfo-ai.service.d/size.conf가 힙(AI_SERVICE_OPTS)과 MemoryMax를 바꾼다.
+[Unit]
+Description=zipinfo AI worker (127.0.0.1:8701)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=ec2-user
+EnvironmentFile=/etc/zipinfo/data.env
+EnvironmentFile=/etc/zipinfo/model.env
+EnvironmentFile=/etc/zipinfo/token.env
+Environment=LANG=C.UTF-8
+Environment="AI_SERVICE_OPTS=-Xmx768m -XX:+ExitOnOutOfMemoryError -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8"
+ExecStartPre=/opt/zipinfo/ai-service/bin/ai-service check --experiment /opt/zipinfo/experiment --root /home/ec2-user/zipinfo-data
+ExecStart=/opt/zipinfo/ai-service/bin/ai-service serve --experiment /opt/zipinfo/experiment --root /home/ec2-user/zipinfo-data --port 8701
+SuccessExitStatus=143
+TimeoutStopSec=240
+Restart=on-failure
+RestartSec=30
+OOMScoreAdjust=500
+MemoryMax=1200M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+# zipinfo 7-2 단위(저장소 zipinfo-project/deploy/units). 설계: 7-2 서버 설계 f판 6절, 7-2 묶음 설계 b판.
+# 크기 덧붙임 없음.
+[Timer]
+OnCalendar=*-*-* 05:00:00 Asia/Seoul
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
